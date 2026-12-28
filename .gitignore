@@ -1,0 +1,21 @@
+# Dependencies and build outputs
+node_modules/
+dist/
+dist-ssr/
+coverage/
+
+# Local private data, caches, media, and run state
+.local/
+*.local
+
+# Environment files (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Logs and OS files
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

@@ -1,17 +1,17 @@
 # Build handoff
 
-Planning snapshot · 28 December 2026 · [l3vith/sift](https://github.com/l3vith/sift) · main
+Integration snapshot · 29 December 2026 · [l3vith/sift](https://github.com/l3vith/sift) · main
 
-**Current milestone** · The [local workspace](adr/0004-replayable-workspace.md) supports plan approval, fact tracing, dockable tabs, a Cytoscape evidence graph and an offline stress test. Run the [README walkthrough](../README.md) before editing. Search and citation judgments are curated. There is no live provider or backend.
+**Current milestone** · The [local workspace](adr/0004-replayable-workspace.md) uses curated research. The TypeScript backend provides health and snapshot validation only. No live provider is connected.
 
-**Next assignment** · T00 then T01. Keep the existing replay and trace tests passing. Generalize the two-route example to an independent observation and a copied report. Test that excluding shared data leaves independent support intact and that restoring it reproduces the baseline. T02 can proceed independently.
+**Next assignment** · T03 can start with the pinned paper passages and timed NASA examples. Keep evaluation labels out of ingestion.
 
 | Task | State | Depends on | Owner / output |
 |---|---|---|---|
-| T00 Workspace and contracts | Frontend scaffold ready, backend and contracts pending | — | Unassigned · manifests, test runner, shared records |
-| T01 Evidence engine | Sample replay only | T00 | Unassigned · route, comparison and cut tests |
-| T02 Public evidence pack | Ready | — | Unassigned · verified locators, rights, negatives |
-| T03 Source ingestion | Waiting | T00, first T02 example | Unassigned · timed and paged evidence |
+| T00 Workspace and contracts | Offline checks passed | — | Shared TypeScript contracts and backend validation |
+| T01 Evidence engine | Offline checks passed | T00 | Shared engine, bounded cuts and compatible web replay |
+| T02 Public evidence pack | Source-pack gate passed | — | [Verification report](handoffs/T02.md) · 18 checked and 2 unchecked locators |
+| T03 Source ingestion | Ready | T00, first T02 example | Unassigned · timed and paged evidence |
 | T04 Live planner and trace | Waiting | T00, T03 | Unassigned · real tool loop and baseline |
 | T05 Verification and discovery | Waiting | T01, T04 | Unassigned · validated live routes |
 | T06 Canvas and source viewer | Curated UI example only | T00 for fixture UI, T05 for live gate | Unassigned · browser workflow |
@@ -22,7 +22,11 @@ Planning snapshot · 28 December 2026 · [l3vith/sift](https://github.com/l3vith
 
 ## Verified versus open
 
-The papers identify programme 2722 and the reanalysis describes one transit per instrument. Original files are linked in [research](../deep-research.md). No exposure-file comparison. The interview chapter is a lead, not a checked quote. NASA opening frames and its timestamped transcript were inspected during research. Reacquire from the public links. Do not rely on old temporary files. No external publication, team registration or rights clearance established.
+29 December 2026 · Integration owner verified T00 and T01 on Node 24.13.0. In backend/ and web/, npm test (26 and 8 passed) and npm run build exited 0. Original five tests unchanged. All 300 exhaustive cut comparisons matched in 82.3 ms. The final regression distinguishes an alternative that survives every eligible removal from a feasible cut above the bound. Web build retains chunk size and module directive warnings.
+
+Browser fixture verification before the final cut-only change · In web/, npm run preview -- --host 127.0.0.1 --port 4178 --strictPort served the build. Approved the sample plan, excluded JWST GO 2722 and exported a receipt. npm run replay -- <downloaded-receipt.json> exited 0 with two readable documents, zero usable routes and both analyses requiring reanalysis. No live research or desktop verification.
+
+T02 · The integration check parsed the manifest and labels with PowerShell ConvertFrom-Json and confirmed all 20 references across six cases resolve to checked locators in the correct investigation. Backend and web npm test both exited 0. Use the K2-18 b papers and NASA frames and player captions. Interview speech and the standalone NASA transcript remain unchecked. No individual exposure comparison, evaluation scores or blanket redistribution clearance.
 
 ## Update template
 

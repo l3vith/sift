@@ -1,0 +1,1464 @@
+{
+  "contractId": "sift.evidence.v1",
+  "schemaVersion": 1,
+  "run": {
+    "id": "run:synthetic-k218b-01",
+    "parentRunId": null,
+    "input": {
+      "kind": "claim",
+      "text": "Two teams independently confirmed signs of life on K2-18 b using JWST MIRI, and NIRISS/NIRSpec provide separate coverage.",
+      "sourceUrl": null,
+      "uploadId": null
+    },
+    "mode": "fixture",
+    "startedAt": "2026-12-28T10:00:00.000Z",
+    "completedAt": "2026-12-28T10:00:04.200Z",
+    "status": "partial",
+    "limits": {
+      "maxCitationHops": 2,
+      "maxDocuments": 8,
+      "maxSearchRequests": 6,
+      "maxModelCalls": 12,
+      "maxConcurrentFetches": 2,
+      "deadlineSeconds": 75
+    },
+    "usage": {
+      "citationHops": 1,
+      "inspectedDocuments": 4,
+      "searchRequests": 2,
+      "modelCalls": 0,
+      "elapsedMs": 4200,
+      "inputTokens": null,
+      "outputTokens": null
+    },
+    "versions": {
+      "plannerModel": null,
+      "verifierModel": null,
+      "promptVersion": "fixture-v1"
+    },
+    "traceId": "trace:synthetic-k218b-01",
+    "planId": "plan:k218b-rev1",
+    "gaps": [
+      {
+        "id": "gap:unavailable-s3",
+        "clauseId": "claim:E",
+        "kind": "unavailable_source",
+        "description": "Synthetic follow-up preprint src:s3 was inaccessible; remaining accessible sources were evaluated.",
+        "nextUsefulSource": "src:s3"
+      }
+    ],
+    "snapshotVersion": 1
+  },
+  "plan": {
+    "id": "plan:k218b-rev1",
+    "revision": 1,
+    "scope": "Assess whether competing K2-18 b studies rely on independent observations or shared MIRI data, preserving speaker attribution separately.",
+    "clauses": [
+      "claim:E",
+      "claim:H",
+      "claim:J",
+      "claim:C_grounded",
+      "claim:C_grounded_peer",
+      "claim:C_ungrounded",
+      "claim:C_ungrounded_peer"
+    ],
+    "unresolvedTerms": [
+      "exposure-level FITS comparison"
+    ],
+    "settings": {
+      "setup": false,
+      "otherInstruments": true,
+      "earlyFilter": false
+    },
+    "workflow": {
+      "nodes": [
+        {
+          "id": "wf:input",
+          "action": "input",
+          "label": "Claim input",
+          "options": {},
+          "position": {
+            "x": 0,
+            "y": 120
+          }
+        },
+        {
+          "id": "wf:search",
+          "action": "search",
+          "label": "Primary & countersearch",
+          "options": {
+            "seekChallenge": true
+          },
+          "position": {
+            "x": 220,
+            "y": 120
+          }
+        },
+        {
+          "id": "wf:overlap",
+          "action": "check_observation_overlap",
+          "label": "Check observation overlap",
+          "options": {
+            "requireIdentityAnchors": true
+          },
+          "position": {
+            "x": 460,
+            "y": 120
+          }
+        },
+        {
+          "id": "wf:report",
+          "action": "report",
+          "label": "Evidence brief",
+          "options": {
+            "includeOtherInstruments": true
+          },
+          "position": {
+            "x": 700,
+            "y": 120
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "wfe:1",
+          "sourceNodeId": "wf:input",
+          "sourcePort": "claim",
+          "targetNodeId": "wf:search",
+          "targetPort": "query"
+        },
+        {
+          "id": "wfe:2",
+          "sourceNodeId": "wf:search",
+          "sourcePort": "sources",
+          "targetNodeId": "wf:overlap",
+          "targetPort": "sources"
+        },
+        {
+          "id": "wfe:3",
+          "sourceNodeId": "wf:overlap",
+          "sourcePort": "graph",
+          "targetNodeId": "wf:report",
+          "targetPort": "graph"
+        }
+      ]
+    },
+    "createdAt": "2026-12-28T09:59:50.000Z",
+    "workflowDigest": "sha256:49d5de4a531ea19163fa38c08a818a652a7065763d05d09d6a3361642a3b6737"
+  },
+  "approval": {
+    "id": "approval:k218b-rev1",
+    "planId": "plan:k218b-rev1",
+    "planRevision": 1,
+    "workflowDigest": "sha256:49d5de4a531ea19163fa38c08a818a652a7065763d05d09d6a3361642a3b6737",
+    "status": "approved",
+    "decidedAt": "2026-12-28T09:59:58.000Z",
+    "decidedBy": "reviewer:local",
+    "note": "Approved synthetic fixture plan for T00/T01 contract verification."
+  },
+  "factTraces": [
+    {
+      "id": "ft:1",
+      "factId": "fact:miri-transit",
+      "stepId": "wf:search",
+      "stepIndex": 0,
+      "stepTitle": "Extract methods facts",
+      "inputIds": [
+        "anc:s1-pdf-miri"
+      ],
+      "outputIds": [
+        "fact:miri-transit"
+      ],
+      "sourceAnchorId": "anc:s1-pdf-miri",
+      "transformation": "extract",
+      "decision": "retained",
+      "reason": "Identifies the MIRI transit behind the initial interpretation.",
+      "destination": "comparison"
+    },
+    {
+      "id": "ft:2",
+      "factId": "fact:duplicate-program",
+      "stepId": "wf:overlap",
+      "stepIndex": 1,
+      "stepTitle": "Check observation overlap",
+      "inputIds": [
+        "fact:miri-transit",
+        "anc:s2-pdf-reuse"
+      ],
+      "outputIds": [],
+      "sourceAnchorId": "anc:s2-pdf-reuse",
+      "transformation": "deduplicate",
+      "decision": "dropped",
+      "reason": "Repeated JWST program 2722 reference does not establish an independent observation.",
+      "destination": "dropped_audit"
+    },
+    {
+      "id": "ft:3",
+      "factId": "fact:niriss-subresult",
+      "stepId": "wf:report",
+      "stepIndex": 2,
+      "stepTitle": "Synthesize evidence brief",
+      "inputIds": [
+        "anc:s2-table-niriss"
+      ],
+      "outputIds": [
+        "claim:J"
+      ],
+      "sourceAnchorId": "anc:s2-table-niriss",
+      "transformation": "synthesize",
+      "decision": "retained",
+      "reason": "Retained as separate NIRISS/NIRSpec instrument analysis ana:J.",
+      "destination": "brief"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src:s1",
+      "canonicalUrl": "https://arxiv.org/abs/2504.12267",
+      "uploadId": null,
+      "title": "Original K2-18 b MIRI study (synthetic fixture)",
+      "publisher": "arXiv preprint",
+      "publishedAt": "2025-04-17",
+      "accessedAt": "2026-12-28T10:00:00.500Z",
+      "contentDigest": "sha256:synthetic-s1",
+      "mediaType": "application/pdf",
+      "accessStatus": "accessible",
+      "rightsNote": "Public preprint metadata reference for synthetic fixture."
+    },
+    {
+      "id": "src:s2",
+      "canonicalUrl": "https://arxiv.org/abs/2505.13407",
+      "uploadId": null,
+      "title": "Joint reanalysis of K2-18 b (synthetic fixture)",
+      "publisher": "arXiv preprint",
+      "publishedAt": "2025-05-20",
+      "accessedAt": "2026-12-28T10:00:01.000Z",
+      "contentDigest": "sha256:synthetic-s2",
+      "mediaType": "application/pdf",
+      "accessStatus": "accessible",
+      "rightsNote": "Public preprint metadata reference for synthetic fixture."
+    },
+    {
+      "id": "src:v1",
+      "canonicalUrl": "https://www.youtube.com/watch?v=RhHd_TGIdkE",
+      "uploadId": null,
+      "title": "Author interview recording (synthetic fixture)",
+      "publisher": "Public video",
+      "publishedAt": "2025-04-18",
+      "accessedAt": "2026-12-28T10:00:01.500Z",
+      "contentDigest": "sha256:synthetic-v1",
+      "mediaType": "video/mp4",
+      "accessStatus": "accessible",
+      "rightsNote": "Seekable public reference; synthetic transcript span."
+    },
+    {
+      "id": "src:c1",
+      "canonicalUrl": "https://example.org/k218b-copied-summary",
+      "uploadId": null,
+      "title": "Secondary news summary repeating interview attribution (synthetic)",
+      "publisher": "Science digest",
+      "publishedAt": "2025-04-19",
+      "accessedAt": "2026-12-28T10:00:02.000Z",
+      "contentDigest": "sha256:synthetic-c1",
+      "mediaType": "text/html",
+      "accessStatus": "accessible",
+      "rightsNote": "Synthetic copied-account fixture."
+    },
+    {
+      "id": "src:s3",
+      "canonicalUrl": null,
+      "uploadId": "upload:unavailable-preprint-s3",
+      "title": "Unavailable follow-up manuscript (synthetic)",
+      "publisher": null,
+      "publishedAt": null,
+      "accessedAt": "2026-12-28T10:00:02.400Z",
+      "contentDigest": "sha256:synthetic-s3-unavailable",
+      "mediaType": "application/pdf",
+      "accessStatus": "unavailable",
+      "rightsNote": "Simulated unavailable upload for partial coverage check."
+    }
+  ],
+  "anchors": [
+    {
+      "id": "anc:s1-pdf-miri",
+      "sourceRevisionId": "src:s1",
+      "rawExcerpt": "Synthetic excerpt: JWST GO 2722 MIRI LRS transmission spectrum analysis.",
+      "normalizedMatch": "synthetic excerpt jwst go 2722 miri lrs transmission spectrum analysis",
+      "locator": {
+        "kind": "pdf",
+        "page": 3,
+        "printedFolio": "3",
+        "box": {
+          "x": 0.1,
+          "y": 0.22,
+          "width": 0.8,
+          "height": 0.12
+        }
+      },
+      "verification": "verified",
+      "access": "direct"
+    },
+    {
+      "id": "anc:s2-pdf-reuse",
+      "sourceRevisionId": "src:s2",
+      "rawExcerpt": "Synthetic excerpt: Reanalysis combines prior MIRI GO 2722 transit with NIRISS and NIRSpec.",
+      "normalizedMatch": "synthetic excerpt reanalysis combines prior miri go 2722 transit with niriss and nirspec",
+      "locator": {
+        "kind": "pdf",
+        "page": 2,
+        "printedFolio": "2",
+        "box": null
+      },
+      "verification": "verified",
+      "access": "direct"
+    },
+    {
+      "id": "anc:s2-table-niriss",
+      "sourceRevisionId": "src:s2",
+      "rawExcerpt": "NIRISS/NIRSpec | Transits: 2 | Separate subresult reported",
+      "normalizedMatch": "niriss nirspec transits 2 separate subresult reported",
+      "locator": {
+        "kind": "table",
+        "page": 2,
+        "tableId": "table-1",
+        "row": 1,
+        "column": 2,
+        "rowHeader": "NIRISS and NIRSpec",
+        "columnHeader": "Transits",
+        "units": "transits",
+        "denominator": null,
+        "footnotes": [
+          "Synthetic table fixture row separating non-MIRI data."
+        ]
+      },
+      "verification": "verified",
+      "access": "direct"
+    },
+    {
+      "id": "anc:v1-media-quote",
+      "sourceRevisionId": "src:v1",
+      "rawExcerpt": "Synthetic transcript: Speaker described preliminary hints of a molecule in MIRI data.",
+      "normalizedMatch": "synthetic transcript speaker described preliminary hints of a molecule in miri data",
+      "locator": {
+        "kind": "media",
+        "startMs": 922000,
+        "endMs": 938500,
+        "frameTimeMs": 925000,
+        "sourceTimeMs": 922000,
+        "channel": "transcript"
+      },
+      "verification": "verified",
+      "access": "direct"
+    },
+    {
+      "id": "anc:c1-html-copy",
+      "sourceRevisionId": "src:c1",
+      "rawExcerpt": "Synthetic summary: As reported in the interview, the speaker described preliminary MIRI hints.",
+      "normalizedMatch": "synthetic summary as reported in the interview the speaker described preliminary miri hints",
+      "locator": {
+        "kind": "html",
+        "heading": "Interview summary",
+        "startOffset": 120,
+        "endOffset": 212
+      },
+      "verification": "verified",
+      "access": "indirect"
+    },
+    {
+      "id": "anc:s1-cycle-leaf",
+      "sourceRevisionId": "src:s1",
+      "rawExcerpt": "Synthetic excerpt: Grounded primary calibration check supporting baseline spectrum.",
+      "normalizedMatch": "synthetic excerpt grounded primary calibration check supporting baseline spectrum",
+      "locator": {
+        "kind": "pdf",
+        "page": 4,
+        "printedFolio": "4",
+        "box": {
+          "x": 0.1,
+          "y": 0.6,
+          "width": 0.75,
+          "height": 0.08
+        }
+      },
+      "verification": "verified",
+      "access": "direct"
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim:E",
+      "inputSpan": {
+        "text": "Two teams independently confirmed signs of life on K2-18 b using JWST MIRI",
+        "startOffset": 0,
+        "endOffset": 74
+      },
+      "normalizedProposition": "MIRI transit observations establish a biological molecular signal on K2-18 b.",
+      "scope": "K2-18 b MIRI LRS transmission spectrum (JWST GO 2722)",
+      "time": "2025",
+      "metric": "spectral molecular significance",
+      "modality": "contested",
+      "kind": "empirical",
+      "attributedSpeaker": null
+    },
+    {
+      "id": "claim:H",
+      "inputSpan": {
+        "text": "Speaker reported preliminary MIRI hints in the interview",
+        "startOffset": 0,
+        "endOffset": 56
+      },
+      "normalizedProposition": "The interviewed researcher reported preliminary molecular hints from MIRI data.",
+      "scope": "Historical attribution of speaker statement",
+      "time": "2025-04",
+      "metric": null,
+      "modality": "reported",
+      "kind": "attribution",
+      "attributedSpeaker": "Interviewed researcher (synthetic)"
+    },
+    {
+      "id": "claim:J",
+      "inputSpan": {
+        "text": "NIRISS/NIRSpec provide separate coverage",
+        "startOffset": 80,
+        "endOffset": 120
+      },
+      "normalizedProposition": "NIRISS and NIRSpec observations provide an explicitly separate subresult.",
+      "scope": "K2-18 b NIRISS and NIRSpec subresult",
+      "time": "2025",
+      "metric": "non-MIRI transmission spectrum",
+      "modality": "asserted",
+      "kind": "empirical",
+      "attributedSpeaker": null
+    },
+    {
+      "id": "claim:C_grounded",
+      "inputSpan": {
+        "text": "Baseline MIRI calibration claim with cyclic cross-citation and external leaf",
+        "startOffset": 0,
+        "endOffset": 77
+      },
+      "normalizedProposition": "A cyclic cross-citation retains validity only via its external grounded leaf.",
+      "scope": "Cycle with external grounding test",
+      "time": "2025",
+      "metric": null,
+      "modality": "conditional",
+      "kind": "methodological",
+      "attributedSpeaker": null
+    },
+    {
+      "id": "claim:C_grounded_peer",
+      "inputSpan": {
+        "text": "Peer calibration note cross-citing baseline MIRI calibration claim",
+        "startOffset": 0,
+        "endOffset": 65
+      },
+      "normalizedProposition": "Peer calibration note in cycle reaches external leaf through claim:C_grounded.",
+      "scope": "Cycle peer with external grounding test",
+      "time": "2025",
+      "metric": null,
+      "modality": "conditional",
+      "kind": "methodological",
+      "attributedSpeaker": null
+    },
+    {
+      "id": "claim:C_ungrounded",
+      "inputSpan": {
+        "text": "Self-referential circular claim without leaf evidence",
+        "startOffset": 0,
+        "endOffset": 53
+      },
+      "normalizedProposition": "Circular citation loop with no external grounded observation or source leaf.",
+      "scope": "Ungrounded cycle test",
+      "time": null,
+      "metric": null,
+      "modality": "contested",
+      "kind": "empirical",
+      "attributedSpeaker": null
+    },
+    {
+      "id": "claim:C_ungrounded_peer",
+      "inputSpan": {
+        "text": "Mutual circular citation peer without leaf evidence",
+        "startOffset": 0,
+        "endOffset": 51
+      },
+      "normalizedProposition": "Peer circular citation loop referencing claim:C_ungrounded with no leaf evidence.",
+      "scope": "Ungrounded cycle peer test",
+      "time": null,
+      "metric": null,
+      "modality": "contested",
+      "kind": "empirical",
+      "attributedSpeaker": null
+    }
+  ],
+  "observations": [
+    {
+      "id": "obs:M",
+      "datasetOrEventId": "JWST-GO-2722-MIRI",
+      "label": "JWST GO 2722 MIRI LRS transit",
+      "instrument": "MIRI LRS",
+      "target": "K2-18 b",
+      "timeWindow": {
+        "start": null,
+        "end": null,
+        "label": "Single MIRI transit reported under GO 2722"
+      },
+      "identityAnchorIds": [
+        "anc:s1-pdf-miri",
+        "anc:s2-pdf-reuse"
+      ],
+      "independenceStatus": "shared",
+      "reusedFromObservationId": null
+    },
+    {
+      "id": "obs:N",
+      "datasetOrEventId": "JWST-GO-2722-NIRISS-NIRSPEC",
+      "label": "JWST GO 2722 NIRISS and NIRSpec transits",
+      "instrument": "NIRISS / NIRSpec",
+      "target": "K2-18 b",
+      "timeWindow": {
+        "start": null,
+        "end": null,
+        "label": "Separate non-MIRI transits"
+      },
+      "identityAnchorIds": [
+        "anc:s2-table-niriss"
+      ],
+      "independenceStatus": "confirmed_independent",
+      "reusedFromObservationId": null
+    }
+  ],
+  "analyses": [
+    {
+      "id": "ana:A1",
+      "label": "Original MIRI spectral retrieval",
+      "method": "Bayesian atmospheric retrieval on MIRI spectrum",
+      "requiredObservationIds": [
+        "obs:M"
+      ],
+      "output": "Reports possible DMS/DMDS molecular hint",
+      "assumptions": [
+        "Single-transit MIRI noise model"
+      ],
+      "methodAnchorIds": [
+        "anc:s1-pdf-miri"
+      ],
+      "subresults": []
+    },
+    {
+      "id": "ana:A2",
+      "label": "Joint multi-instrument reanalysis",
+      "method": "Combined retrieval across MIRI, NIRISS, and NIRSpec",
+      "requiredObservationIds": [
+        "obs:M",
+        "obs:N"
+      ],
+      "output": "Finds insufficient evidence for proposed biosignature molecules",
+      "assumptions": [
+        "Joint cross-instrument calibration"
+      ],
+      "methodAnchorIds": [
+        "anc:s2-pdf-reuse",
+        "anc:s2-table-niriss"
+      ],
+      "subresults": [
+        {
+          "id": "sub:J",
+          "label": "Separate NIRISS/NIRSpec subresult",
+          "output": "Reports independent NIRISS/NIRSpec coverage without MIRI.",
+          "requiredObservationIds": [
+            "obs:N"
+          ],
+          "anchorIds": [
+            "anc:s2-table-niriss"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ana:J",
+      "label": "Separate NIRISS/NIRSpec analysis",
+      "method": "Independent NIRISS and NIRSpec transmission spectrum check",
+      "requiredObservationIds": [
+        "obs:N"
+      ],
+      "output": "Reports separate NIRISS/NIRSpec coverage without MIRI dependence",
+      "assumptions": [
+        "NIRISS/NIRSpec transit reduction"
+      ],
+      "methodAnchorIds": [
+        "anc:s2-table-niriss"
+      ],
+      "subresults": []
+    }
+  ],
+  "links": [
+    {
+      "id": "lnk:s1-supports-E",
+      "from": {
+        "kind": "analysis",
+        "id": "ana:A1"
+      },
+      "to": {
+        "kind": "claim",
+        "id": "claim:E"
+      },
+      "relation": "supports",
+      "anchorIds": [
+        "anc:s1-pdf-miri"
+      ],
+      "rationale": "Original study interprets MIRI transit as possible molecular hint.",
+      "validationState": "accepted",
+      "copiedFromLinkId": null
+    },
+    {
+      "id": "lnk:s2-challenges-E",
+      "from": {
+        "kind": "analysis",
+        "id": "ana:A2"
+      },
+      "to": {
+        "kind": "claim",
+        "id": "claim:E"
+      },
+      "relation": "challenges",
+      "anchorIds": [
+        "anc:s2-pdf-reuse"
+      ],
+      "rationale": "Joint reanalysis challenges the molecular confirmation using shared MIRI and NIRISS/NIRSpec data.",
+      "validationState": "accepted",
+      "copiedFromLinkId": null
+    },
+    {
+      "id": "lnk:v1-reports-H",
+      "from": {
+        "kind": "source",
+        "id": "src:v1"
+      },
+      "to": {
+        "kind": "claim",
+        "id": "claim:H"
+      },
+      "relation": "reports",
+      "anchorIds": [
+        "anc:v1-media-quote"
+      ],
+      "rationale": "Timestamped interview excerpt records the speaker's statement.",
+      "validationState": "accepted",
+      "copiedFromLinkId": null
+    },
+    {
+      "id": "lnk:c1-copies-v1",
+      "from": {
+        "kind": "source",
+        "id": "src:c1"
+      },
+      "to": {
+        "kind": "claim",
+        "id": "claim:H"
+      },
+      "relation": "copies",
+      "anchorIds": [
+        "anc:c1-html-copy"
+      ],
+      "rationale": "Secondary HTML digest repeats the interview attribution without adding new observation.",
+      "validationState": "accepted",
+      "copiedFromLinkId": "lnk:v1-reports-H"
+    },
+    {
+      "id": "lnk:s2-supports-J",
+      "from": {
+        "kind": "analysis",
+        "id": "ana:J"
+      },
+      "to": {
+        "kind": "claim",
+        "id": "claim:J"
+      },
+      "relation": "supports",
+      "anchorIds": [
+        "anc:s2-table-niriss"
+      ],
+      "rationale": "Separate NIRISS/NIRSpec analysis supports independent coverage claim J.",
+      "validationState": "accepted",
+      "copiedFromLinkId": null
+    },
+    {
+      "id": "lnk:s1-cycle-grounded",
+      "from": {
+        "kind": "anchor",
+        "id": "anc:s1-cycle-leaf"
+      },
+      "to": {
+        "kind": "claim",
+        "id": "claim:C_grounded"
+      },
+      "relation": "supports",
+      "anchorIds": [
+        "anc:s1-cycle-leaf"
+      ],
+      "rationale": "External leaf anchor grounds the cyclic calibration claim.",
+      "validationState": "accepted",
+      "copiedFromLinkId": null
+    },
+    {
+      "id": "lnk:c-grounded-1",
+      "from": {
+        "kind": "claim",
+        "id": "claim:C_grounded"
+      },
+      "to": {
+        "kind": "claim",
+        "id": "claim:C_grounded_peer"
+      },
+      "relation": "supports",
+      "anchorIds": [
+        "anc:s1-cycle-leaf"
+      ],
+      "rationale": "The peer calibration inference uses the externally anchored calibration result.",
+      "validationState": "accepted",
+      "copiedFromLinkId": null
+    },
+    {
+      "id": "lnk:c-grounded-2",
+      "from": {
+        "kind": "claim",
+        "id": "claim:C_grounded_peer"
+      },
+      "to": {
+        "kind": "claim",
+        "id": "claim:C_grounded"
+      },
+      "relation": "supports",
+      "anchorIds": [],
+      "rationale": "The reciprocal inference has no independent grounding.",
+      "validationState": "accepted",
+      "copiedFromLinkId": null
+    },
+    {
+      "id": "lnk:c-ungrounded-1",
+      "from": {
+        "kind": "claim",
+        "id": "claim:C_ungrounded"
+      },
+      "to": {
+        "kind": "claim",
+        "id": "claim:C_ungrounded_peer"
+      },
+      "relation": "supports",
+      "anchorIds": [],
+      "rationale": "Circular inference without an external grounded leaf.",
+      "validationState": "accepted",
+      "copiedFromLinkId": null
+    },
+    {
+      "id": "lnk:c-ungrounded-2",
+      "from": {
+        "kind": "claim",
+        "id": "claim:C_ungrounded_peer"
+      },
+      "to": {
+        "kind": "claim",
+        "id": "claim:C_ungrounded"
+      },
+      "relation": "supports",
+      "anchorIds": [],
+      "rationale": "Reciprocal inference without an external grounded leaf.",
+      "validationState": "accepted",
+      "copiedFromLinkId": null
+    },
+    {
+      "id": "lnk:proposed-only",
+      "from": {
+        "kind": "source",
+        "id": "src:c1"
+      },
+      "to": {
+        "kind": "claim",
+        "id": "claim:E"
+      },
+      "relation": "mentions",
+      "anchorIds": [
+        "anc:c1-html-copy"
+      ],
+      "rationale": "Proposed link from secondary digest; must remain out of accepted routes.",
+      "validationState": "proposed",
+      "copiedFromLinkId": null
+    }
+  ],
+  "routes": [
+    {
+      "id": "route:E-support",
+      "claimId": "claim:E",
+      "side": "support",
+      "routeKind": "empirical",
+      "requiredAnchorIds": [
+        "anc:s1-pdf-miri"
+      ],
+      "requiredObservationIds": [
+        "obs:M"
+      ],
+      "requiredAnalysisIds": [
+        "ana:A1"
+      ],
+      "requiredLinkIds": [
+        "lnk:s1-supports-E",
+        "lnk:proposed-only"
+      ],
+      "scopeConditions": [
+        "Under original single-transit MIRI retrieval model"
+      ],
+      "assumptions": [
+        "Single-transit MIRI noise model"
+      ],
+      "copiedFromRouteId": null,
+      "upstreamRouteIds": [],
+      "grounding": {
+        "status": "grounded",
+        "leafAnchorIds": [
+          "anc:s1-pdf-miri"
+        ],
+        "visitedPathIds": [
+          "claim:E",
+          "ana:A1",
+          "obs:M",
+          "anc:s1-pdf-miri"
+        ],
+        "cycleDetected": false,
+        "externalGroundedRouteId": null
+      }
+    },
+    {
+      "id": "route:E-challenge",
+      "claimId": "claim:E",
+      "side": "challenge",
+      "routeKind": "empirical",
+      "requiredAnchorIds": [
+        "anc:s2-pdf-reuse",
+        "anc:s2-table-niriss"
+      ],
+      "requiredObservationIds": [
+        "obs:M",
+        "obs:N"
+      ],
+      "requiredAnalysisIds": [
+        "ana:A2"
+      ],
+      "requiredLinkIds": [
+        "lnk:s2-challenges-E"
+      ],
+      "scopeConditions": [
+        "Joint MIRI + NIRISS/NIRSpec reanalysis"
+      ],
+      "assumptions": [
+        "Joint cross-instrument calibration"
+      ],
+      "copiedFromRouteId": null,
+      "upstreamRouteIds": [],
+      "grounding": {
+        "status": "grounded",
+        "leafAnchorIds": [
+          "anc:s2-pdf-reuse",
+          "anc:s2-table-niriss"
+        ],
+        "visitedPathIds": [
+          "claim:E",
+          "ana:A2",
+          "obs:M",
+          "obs:N"
+        ],
+        "cycleDetected": false,
+        "externalGroundedRouteId": null
+      }
+    },
+    {
+      "id": "route:H-direct",
+      "claimId": "claim:H",
+      "side": "support",
+      "routeKind": "attribution",
+      "requiredAnchorIds": [
+        "anc:v1-media-quote"
+      ],
+      "requiredObservationIds": [],
+      "requiredAnalysisIds": [],
+      "requiredLinkIds": [
+        "lnk:v1-reports-H"
+      ],
+      "scopeConditions": [
+        "Records spoken attribution only, not empirical truth"
+      ],
+      "assumptions": [],
+      "copiedFromRouteId": null,
+      "upstreamRouteIds": [],
+      "grounding": {
+        "status": "grounded",
+        "leafAnchorIds": [
+          "anc:v1-media-quote"
+        ],
+        "visitedPathIds": [
+          "claim:H",
+          "src:v1",
+          "anc:v1-media-quote"
+        ],
+        "cycleDetected": false,
+        "externalGroundedRouteId": null
+      }
+    },
+    {
+      "id": "route:H-copied",
+      "claimId": "claim:H",
+      "side": "support",
+      "routeKind": "copied_report",
+      "requiredAnchorIds": [
+        "anc:c1-html-copy"
+      ],
+      "requiredObservationIds": [],
+      "requiredAnalysisIds": [],
+      "requiredLinkIds": [
+        "lnk:c1-copies-v1"
+      ],
+      "scopeConditions": [
+        "Indirect copied report preserving original attribution"
+      ],
+      "assumptions": [],
+      "copiedFromRouteId": "route:H-direct",
+      "upstreamRouteIds": [
+        "route:H-direct"
+      ],
+      "grounding": {
+        "status": "grounded",
+        "leafAnchorIds": [
+          "anc:v1-media-quote"
+        ],
+        "visitedPathIds": [
+          "claim:H",
+          "src:c1",
+          "route:H-direct",
+          "anc:v1-media-quote"
+        ],
+        "cycleDetected": false,
+        "externalGroundedRouteId": "route:H-direct"
+      }
+    },
+    {
+      "id": "route:J-separate",
+      "claimId": "claim:J",
+      "side": "support",
+      "routeKind": "empirical",
+      "requiredAnchorIds": [
+        "anc:s2-table-niriss"
+      ],
+      "requiredObservationIds": [
+        "obs:N"
+      ],
+      "requiredAnalysisIds": [
+        "ana:J"
+      ],
+      "requiredLinkIds": [
+        "lnk:s2-supports-J"
+      ],
+      "scopeConditions": [
+        "Explicitly separate NIRISS/NIRSpec analysis"
+      ],
+      "assumptions": [
+        "NIRISS/NIRSpec transit reduction"
+      ],
+      "copiedFromRouteId": null,
+      "upstreamRouteIds": [],
+      "grounding": {
+        "status": "grounded",
+        "leafAnchorIds": [
+          "anc:s2-table-niriss"
+        ],
+        "visitedPathIds": [
+          "claim:J",
+          "ana:J",
+          "obs:N",
+          "anc:s2-table-niriss"
+        ],
+        "cycleDetected": false,
+        "externalGroundedRouteId": null
+      }
+    },
+    {
+      "id": "route:cycle-grounded",
+      "claimId": "claim:C_grounded",
+      "side": "support",
+      "routeKind": "empirical",
+      "requiredAnchorIds": [
+        "anc:s1-cycle-leaf"
+      ],
+      "requiredObservationIds": [
+        "obs:M"
+      ],
+      "requiredAnalysisIds": [
+        "ana:A1"
+      ],
+      "requiredLinkIds": [
+        "lnk:s1-cycle-grounded",
+        "lnk:c-grounded-2"
+      ],
+      "scopeConditions": [
+        "Cycle resolved by external grounded leaf"
+      ],
+      "assumptions": [],
+      "copiedFromRouteId": null,
+      "upstreamRouteIds": [
+        "route:cycle-grounded-peer"
+      ],
+      "grounding": {
+        "status": "grounded",
+        "leafAnchorIds": [
+          "anc:s1-cycle-leaf"
+        ],
+        "visitedPathIds": [
+          "claim:C_grounded",
+          "claim:C_grounded_peer",
+          "anc:s1-cycle-leaf"
+        ],
+        "cycleDetected": true,
+        "externalGroundedRouteId": null
+      }
+    },
+    {
+      "id": "route:cycle-grounded-peer",
+      "claimId": "claim:C_grounded_peer",
+      "side": "support",
+      "routeKind": "empirical",
+      "requiredAnchorIds": [],
+      "requiredObservationIds": [],
+      "requiredAnalysisIds": [],
+      "requiredLinkIds": [
+        "lnk:c-grounded-1"
+      ],
+      "scopeConditions": [
+        "Cyclic peer reaching external grounded leaf via route:cycle-grounded"
+      ],
+      "assumptions": [],
+      "copiedFromRouteId": null,
+      "upstreamRouteIds": [
+        "route:cycle-grounded"
+      ],
+      "grounding": {
+        "status": "grounded",
+        "leafAnchorIds": [
+          "anc:s1-cycle-leaf"
+        ],
+        "visitedPathIds": [
+          "claim:C_grounded_peer",
+          "route:cycle-grounded",
+          "anc:s1-cycle-leaf"
+        ],
+        "cycleDetected": true,
+        "externalGroundedRouteId": "route:cycle-grounded"
+      }
+    },
+    {
+      "id": "route:cycle-ungrounded",
+      "claimId": "claim:C_ungrounded",
+      "side": "support",
+      "routeKind": "empirical",
+      "requiredAnchorIds": [],
+      "requiredObservationIds": [],
+      "requiredAnalysisIds": [],
+      "requiredLinkIds": [
+        "lnk:c-ungrounded-2"
+      ],
+      "scopeConditions": [
+        "Self-referential loop yields no valid support"
+      ],
+      "assumptions": [],
+      "copiedFromRouteId": null,
+      "upstreamRouteIds": [
+        "route:cycle-ungrounded-peer"
+      ],
+      "grounding": {
+        "status": "ungrounded_cycle",
+        "leafAnchorIds": [],
+        "visitedPathIds": [
+          "claim:C_ungrounded",
+          "claim:C_ungrounded_peer",
+          "claim:C_ungrounded"
+        ],
+        "cycleDetected": true,
+        "externalGroundedRouteId": null
+      }
+    },
+    {
+      "id": "route:cycle-ungrounded-peer",
+      "claimId": "claim:C_ungrounded_peer",
+      "side": "support",
+      "routeKind": "empirical",
+      "requiredAnchorIds": [],
+      "requiredObservationIds": [],
+      "requiredAnalysisIds": [],
+      "requiredLinkIds": [
+        "lnk:c-ungrounded-1"
+      ],
+      "scopeConditions": [
+        "Reciprocal circular loop yields no valid support"
+      ],
+      "assumptions": [],
+      "copiedFromRouteId": null,
+      "upstreamRouteIds": [
+        "route:cycle-ungrounded"
+      ],
+      "grounding": {
+        "status": "ungrounded_cycle",
+        "leafAnchorIds": [],
+        "visitedPathIds": [
+          "claim:C_ungrounded_peer",
+          "claim:C_ungrounded",
+          "claim:C_ungrounded_peer"
+        ],
+        "cycleDetected": true,
+        "externalGroundedRouteId": null
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "scen:baseline",
+      "baselineVersion": 1,
+      "mode": "baseline",
+      "hiddenSourceIds": [],
+      "excludedObservationIds": [],
+      "excludedAnalysisIds": [],
+      "clauseChanges": [
+        {
+          "claimId": "claim:E",
+          "status": "disputed",
+          "requiresReanalysis": false,
+          "access": "direct",
+          "survivingSupportRouteIds": [
+            "route:E-support"
+          ],
+          "survivingChallengeRouteIds": [
+            "route:E-challenge"
+          ],
+          "brokenRoutes": []
+        },
+        {
+          "claimId": "claim:H",
+          "status": "supported",
+          "requiresReanalysis": false,
+          "access": "direct",
+          "survivingSupportRouteIds": [
+            "route:H-direct",
+            "route:H-copied"
+          ],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": []
+        },
+        {
+          "claimId": "claim:J",
+          "status": "supported",
+          "requiresReanalysis": false,
+          "access": "direct",
+          "survivingSupportRouteIds": [
+            "route:J-separate"
+          ],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": []
+        },
+        {
+          "claimId": "claim:C_grounded",
+          "status": "supported",
+          "requiresReanalysis": false,
+          "access": "direct",
+          "survivingSupportRouteIds": [
+            "route:cycle-grounded"
+          ],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": []
+        },
+        {
+          "claimId": "claim:C_grounded_peer",
+          "status": "supported",
+          "requiresReanalysis": false,
+          "access": "direct",
+          "survivingSupportRouteIds": [
+            "route:cycle-grounded-peer"
+          ],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": []
+        },
+        {
+          "claimId": "claim:C_ungrounded",
+          "status": "unresolved",
+          "requiresReanalysis": false,
+          "access": "none",
+          "survivingSupportRouteIds": [],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": [
+            {
+              "routeId": "route:cycle-ungrounded",
+              "brokenByKind": "cycle",
+              "brokenByIds": [
+                "route:cycle-ungrounded"
+              ],
+              "reason": "Route route:cycle-ungrounded is an ungrounded cycle without an external grounded leaf."
+            }
+          ]
+        },
+        {
+          "claimId": "claim:C_ungrounded_peer",
+          "status": "unresolved",
+          "requiresReanalysis": false,
+          "access": "none",
+          "survivingSupportRouteIds": [],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": [
+            {
+              "routeId": "route:cycle-ungrounded-peer",
+              "brokenByKind": "cycle",
+              "brokenByIds": [
+                "route:cycle-ungrounded-peer"
+              ],
+              "reason": "Route route:cycle-ungrounded-peer is an ungrounded cycle without an external grounded leaf."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scen:exclude-miri",
+      "baselineVersion": 1,
+      "mode": "simulation",
+      "hiddenSourceIds": [],
+      "excludedObservationIds": [
+        "obs:M"
+      ],
+      "excludedAnalysisIds": [],
+      "clauseChanges": [
+        {
+          "claimId": "claim:E",
+          "status": "unresolved",
+          "requiresReanalysis": true,
+          "access": "direct",
+          "survivingSupportRouteIds": [],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": [
+            {
+              "routeId": "route:E-support",
+              "brokenByKind": "observation",
+              "brokenByIds": [
+                "obs:M"
+              ],
+              "reason": "Excluded observation obs:M; dependent empirical analysis requires reanalysis."
+            },
+            {
+              "routeId": "route:E-challenge",
+              "brokenByKind": "observation",
+              "brokenByIds": [
+                "obs:M"
+              ],
+              "reason": "Excluded observation obs:M; dependent empirical analysis requires reanalysis."
+            }
+          ]
+        },
+        {
+          "claimId": "claim:H",
+          "status": "supported",
+          "requiresReanalysis": false,
+          "access": "direct",
+          "survivingSupportRouteIds": [
+            "route:H-direct",
+            "route:H-copied"
+          ],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": []
+        },
+        {
+          "claimId": "claim:J",
+          "status": "supported",
+          "requiresReanalysis": false,
+          "access": "direct",
+          "survivingSupportRouteIds": [
+            "route:J-separate"
+          ],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": []
+        },
+        {
+          "claimId": "claim:C_grounded",
+          "status": "unresolved",
+          "requiresReanalysis": true,
+          "access": "direct",
+          "survivingSupportRouteIds": [],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": [
+            {
+              "routeId": "route:cycle-grounded",
+              "brokenByKind": "observation",
+              "brokenByIds": [
+                "obs:M"
+              ],
+              "reason": "Excluded observation obs:M; dependent empirical analysis requires reanalysis."
+            }
+          ]
+        },
+        {
+          "claimId": "claim:C_grounded_peer",
+          "status": "unresolved",
+          "requiresReanalysis": true,
+          "access": "direct",
+          "survivingSupportRouteIds": [],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": [
+            {
+              "routeId": "route:cycle-grounded-peer",
+              "brokenByKind": "observation",
+              "brokenByIds": [
+                "obs:M"
+              ],
+              "reason": "Excluded observation obs:M; dependent empirical analysis requires reanalysis."
+            }
+          ]
+        },
+        {
+          "claimId": "claim:C_ungrounded",
+          "status": "unresolved",
+          "requiresReanalysis": false,
+          "access": "none",
+          "survivingSupportRouteIds": [],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": [
+            {
+              "routeId": "route:cycle-ungrounded",
+              "brokenByKind": "cycle",
+              "brokenByIds": [
+                "route:cycle-ungrounded"
+              ],
+              "reason": "Route route:cycle-ungrounded is an ungrounded cycle without an external grounded leaf."
+            }
+          ]
+        },
+        {
+          "claimId": "claim:C_ungrounded_peer",
+          "status": "unresolved",
+          "requiresReanalysis": false,
+          "access": "none",
+          "survivingSupportRouteIds": [],
+          "survivingChallengeRouteIds": [],
+          "brokenRoutes": [
+            {
+              "routeId": "route:cycle-ungrounded-peer",
+              "brokenByKind": "cycle",
+              "brokenByIds": [
+                "route:cycle-ungrounded-peer"
+              ],
+              "reason": "Route route:cycle-ungrounded-peer is an ungrounded cycle without an external grounded leaf."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "ev:1",
+      "runId": "run:synthetic-k218b-01",
+      "sequence": 1,
+      "stage": "plan",
+      "status": "completed",
+      "elapsedMs": 120,
+      "safeSummary": "Proposed plan revision 1 for K2-18 b synthetic fixture.",
+      "referencedRecords": [
+        {
+          "kind": "plan",
+          "id": "plan:k218b-rev1"
+        }
+      ],
+      "failureCode": null
+    },
+    {
+      "id": "ev:2",
+      "runId": "run:synthetic-k218b-01",
+      "sequence": 2,
+      "stage": "approval",
+      "status": "completed",
+      "elapsedMs": 250,
+      "safeSummary": "Plan revision 1 approved against workflow digest.",
+      "referencedRecords": [
+        {
+          "kind": "plan",
+          "id": "plan:k218b-rev1"
+        }
+      ],
+      "failureCode": null
+    },
+    {
+      "id": "ev:3",
+      "runId": "run:synthetic-k218b-01",
+      "sequence": 3,
+      "stage": "fetch",
+      "status": "partial",
+      "elapsedMs": 1400,
+      "safeSummary": "Four sources accessible; src:s3 unavailable.",
+      "referencedRecords": [
+        {
+          "kind": "source",
+          "id": "src:s1"
+        },
+        {
+          "kind": "source",
+          "id": "src:s2"
+        },
+        {
+          "kind": "source",
+          "id": "src:s3"
+        }
+      ],
+      "failureCode": "inaccessible_pdf"
+    },
+    {
+      "id": "ev:4",
+      "runId": "run:synthetic-k218b-01",
+      "sequence": 4,
+      "stage": "route_compile",
+      "status": "completed",
+      "elapsedMs": 3200,
+      "safeSummary": "Compiled grounded routes, separate ana:J, copied attribution path, and real grounded/ungrounded cycles.",
+      "referencedRecords": [
+        {
+          "kind": "route",
+          "id": "route:E-support"
+        },
+        {
+          "kind": "route",
+          "id": "route:H-copied"
+        },
+        {
+          "kind": "route",
+          "id": "route:J-separate"
+        },
+        {
+          "kind": "route",
+          "id": "route:cycle-ungrounded"
+        }
+      ],
+      "failureCode": null
+    },
+    {
+      "id": "ev:5",
+      "runId": "run:synthetic-k218b-01",
+      "sequence": 5,
+      "stage": "scenario",
+      "status": "completed",
+      "elapsedMs": 4200,
+      "safeSummary": "Recorded baseline and obs:M exclusion scenario; H and J survive.",
+      "referencedRecords": [
+        {
+          "kind": "scenario",
+          "id": "scen:baseline"
+        },
+        {
+          "kind": "scenario",
+          "id": "scen:exclude-miri"
+        }
+      ],
+      "failureCode": null
+    }
+  ]
+}

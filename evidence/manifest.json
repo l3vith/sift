@@ -1,0 +1,164 @@
+{
+  "manifestVersion": 1,
+  "checkedOn": "2026-12-29",
+  "scope": "Public source inventory. Checked means the specified locator was inspected in the named representation. Unchecked locators are leads only. A SHA-256 identifies inspected file bytes where recorded. The repository retains links and metadata only.",
+  "investigations": [
+    {"id": "k2-18b", "notes": "k2-18b.md"},
+    {"id": "nasa-2023", "notes": "nasa.md"}
+  ],
+  "sources": [
+    {
+      "id": "madhusudhan-html",
+      "investigation": "k2-18b",
+      "creator": "Nikku Madhusudhan et al.",
+      "revision": "arXiv:2504.12267v1, 2025-04-16",
+      "url": "https://arxiv.org/html/2504.12267v1",
+      "access": "Public full-text HTML inspected through web reader.",
+      "rights": "The HTML declares CC BY 4.0. Attribute the authors and version. This pack links to the work.",
+      "sha256": null,
+      "locators": [
+        {"id": "original-observation", "status": "checked", "target": "Section II, Observations and Data Reduction, first three paragraphs", "scope": "Observing program, instrument and exposure window."},
+        {"id": "original-result", "status": "checked", "target": "Abstract and section III.2, Atmospheric Constraints", "scope": "Reported MIRI-only retrieval and model-dependent significance."},
+        {"id": "original-caveat", "status": "checked", "target": "Section IV.3, Future Directions, closing paragraphs", "scope": "Repeatability, alternative molecules, abiotic mechanisms and the proposed association with life."},
+        {"id": "original-archive", "status": "checked", "target": "Data Availability, following section IV.3", "scope": "Archive identifier as reported by the authors. Archive files were outside this check."}
+      ]
+    },
+    {
+      "id": "madhusudhan-pdf",
+      "investigation": "k2-18b",
+      "creator": "Nikku Madhusudhan et al.",
+      "revision": "arXiv:2504.12267v1, 2025-04-16",
+      "url": "https://arxiv.org/pdf/2504.12267v1#page=3",
+      "access": "Public GET returned a 15,410,284-byte, 27-page PDF with the v1 identifier on its first page. Inspected local PDF text extraction and its running headers.",
+      "rights": "CC BY 4.0 as declared on the matching arXiv HTML. Link and attribute the authors and version.",
+      "sha256": "6cb260eb55ed71cd87502ae3c58f9e09000f56c67c77fe7af6b45089fe00abf2",
+      "locators": [
+        {"id": "original-pdf-methods", "status": "checked", "target": "PDF position 3 (one-based) of 27, printed folio 3 in the running header, section II opening paragraphs", "scope": "Program 2722, MIRI LRS slitless prism, F560W, FASTR1, and observing window."}
+      ]
+    },
+    {
+      "id": "madhusudhan-journal-pdf",
+      "investigation": "k2-18b",
+      "creator": "Nikku Madhusudhan et al.",
+      "revision": "Published ApJL 983:L40, DOI 10.3847/2041-8213/adc1c8, published 2025-04-17, issue dated 2025-04-20",
+      "url": "https://api.repository.cam.ac.uk/server/api/core/bitstreams/f6b71a55-6a8e-4f2b-b69e-79371b3ba5e0/content#page=3",
+      "access": "Public University of Cambridge repository copy of the published article. Inspected PDF text extraction.",
+      "rights": "The PDF declares CC BY 4.0 and requires attribution with title, journal citation and DOI.",
+      "sha256": null,
+      "locators": [
+        {"id": "original-journal-methods", "status": "checked", "target": "PDF position 3 (one-based) of 21, printed folio 3 in the footer, section 2 opening paragraphs", "scope": "Published counterpart to the arXiv methods passage. Same study and observing window."}
+      ]
+    },
+    {
+      "id": "luque-pdf",
+      "investigation": "k2-18b",
+      "creator": "Rafael Luque et al.",
+      "revision": "arXiv:2505.13407v1, submitted 2025-05-19",
+      "url": "https://arxiv.org/pdf/2505.13407v1",
+      "access": "Public pinned PDF text extraction inspected. The nine-page PDF identifies itself as v1.",
+      "rights": "The arXiv record links CC BY 4.0 for the v1 submission. The PDF carries a 2025 ESO notice. Link to the inspected arXiv revision.",
+      "sha256": null,
+      "locators": [
+        {"id": "joint-result", "status": "checked", "url": "https://arxiv.org/pdf/2505.13407v1#page=1", "target": "PDF position 1, folio 1, Abstract and section 1 final paragraphs", "scope": "Joint result and explicit identification of the 2025 Madhusudhan paper as M25."},
+        {"id": "joint-data", "status": "checked", "url": "https://arxiv.org/pdf/2505.13407v1#page=2", "target": "PDF position 2, folio 2, sections 2 Data and 3 Analysis", "scope": "Three instrument-specific transits, explicit spectrum reuse, new reductions and a separately run PLATON no-MIRI variant."}
+      ]
+    },
+    {
+      "id": "cambridge-release",
+      "investigation": "k2-18b",
+      "creator": "University of Cambridge",
+      "revision": "Mutable web story with datePublished 2025-04-16T23:00:00.000Z in its HTML metadata (17 April in Cambridge).",
+      "url": "https://www.cam.ac.uk/stories/strongest-hints-of-biological-activity",
+      "access": "Public canonical HTML fetched directly and body inspected.",
+      "rights": "University site terms and individual asset rights apply. Link only.",
+      "sha256": null,
+      "locators": [
+        {"id": "cambridge-link-to-paper", "status": "checked", "target": "Story body, paragraph linking the results to DOI 10.3847/2041-8213/adc1c8 and paragraph beginning ‘Madhusudhan says that while the results are exciting’", "scope": "The institution links the published study and reports the need for more data and the possibility of unknown chemistry."}
+      ]
+    },
+    {
+      "id": "k2-interview",
+      "investigation": "k2-18b",
+      "creator": "Event Horizon, with Nikku Madhusudhan named as the guest in the public description. Speaker at the chapter unchecked.",
+      "revision": "YouTube RhHd_TGIdkE, indexed upload date 2025-04-19",
+      "url": "https://www.youtube.com/watch?v=RhHd_TGIdkE&t=922s",
+      "access": "Public player reached the interview at 15:22 after its pre-roll. Description and chapter list were visible. The caption control was unavailable and the transcript panel supplied no cues.",
+      "rights": "No reuse license confirmed. Link to the public player. Seek permission for any copied media.",
+      "sha256": null,
+      "locators": [
+        {"id": "interview-chapter", "status": "unchecked", "target": "Chapter lead at 15:22. Speech start, end, words and adjacent qualification are unset.", "scope": "Potential spoken attribution and paper discovery."}
+      ]
+    },
+    {
+      "id": "nasa-video",
+      "investigation": "nasa-2023",
+      "creator": "NASA Scientific Visualization Studio. Produced and written by Kathleen Gaeta Greer. See on-page credits.",
+      "revision": "SVS visualization 14502, dated 2024-01-12, 2023_Temp_Update_Sidebar_FINAL_LOCKED",
+      "url": "https://svs.gsfc.nasa.gov/14502/",
+      "resolvedUrl": "https://science.nasa.gov/svs/2023-was-the-hottest-year-on-record-101/",
+      "access": "Migrated public page, asset links and credits inspected. The page's embedded player loaded the official WebM (1920 × 1080, 536.477 seconds) and was paused and inspected at sampled times.",
+      "rights": "Link only. The SVS page credits Universal Music Production tracks, so general NASA media guidance does not clear redistribution of this soundtrack.",
+      "sha256": null,
+      "locators": [
+        {"id": "nasa-video-page", "status": "checked", "target": "Video description below Downloads and the Credits section", "scope": "Publisher's description of the record claim, asset name and credits."},
+        {"id": "nasa-svs-webm-opening", "status": "checked", "url": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a010000/a014500/a014502/2023_Temp_Update_Sidebar_FINAL_LOCKED.webm#t=5", "target": "Embedded WebM player paused at 00:05.000 and 00:05.250", "scope": "The sampled frames show 2022 and 2023 respectively. The migrated page's player provides an alternate way to seek the WebM."}
+      ]
+    },
+    {
+      "id": "nasa-goddard-player",
+      "investigation": "nasa-2023",
+      "creator": "NASA Goddard, official YouTube channel",
+      "revision": "YouTube 1bv6zIpmWpY, NASA Goddard publication associated with SVS 14502 (2024-01-12), observed player duration 536.501 seconds",
+      "url": "https://www.youtube.com/watch?v=1bv6zIpmWpY&t=3s",
+      "access": "Public player. Inspected decoded frames after seeking and the rendered English (United States) captions at sampled times. Sample times are player seeks, with no frame-exact or cue-boundary claim.",
+      "rights": "Link to the publisher's player. Its description distinguishes sharing the intact video from extracting separately licensed music or imagery. No media copied into this pack.",
+      "sha256": null,
+      "locators": [
+        {"id": "nasa-video-opening", "status": "checked", "target": "Video frames sampled at 00:03.180–00:08.250, especially 00:04.750, 00:05.000 and 00:05.250", "scope": "The animated map shows 2020, 2022, then 2023 at those three seeks. The chart is visible at 00:07.680 and 00:08.250."},
+        {"id": "nasa-player-caption-opening", "status": "checked", "target": "English (United States) captions sampled at 00:02.900–00:08.500, record statement visible at 00:03.180–00:07.600 samples", "scope": "The caption names 2023 as the record year across the change in the on-screen map year. At 00:07.800 the caption turns to why NASA studies Earth's temperature."},
+        {"id": "nasa-player-caption-inputs", "status": "checked", "url": "https://www.youtube.com/watch?v=1bv6zIpmWpY&t=30s", "target": "English (United States) captions sampled at 00:29.900–00:44.200, GISS and inputs at 00:30.540–00:43.400 samples", "scope": "GISS compiles a global temperature record using land and ocean surface data. By 00:43.590 the caption moves to the record's origin story."}
+      ]
+    },
+    {
+      "id": "nasa-transcript",
+      "investigation": "nasa-2023",
+      "creator": "NASA Scientific Visualization Studio, credited on visualization 14502",
+      "revision": "SVS item 14502, legacy transcript path script_35596_00.html. Content revision unchecked.",
+      "url": "https://svs.gsfc.nasa.gov/vis/a010000/a014500/a014502/script_35596_00.html",
+      "access": "Both direct and indexed opens redirected to the generic NASA SVS landing page. Search displayed fragments without usable timestamps.",
+      "rights": "Link only. Asset-specific reuse status unchecked.",
+      "sha256": null,
+      "locators": [
+        {"id": "nasa-transcript-opening", "status": "unchecked", "target": "Candidate intervals 00:03.180–00:07.680 and 00:30.540–00:43.590, from prior research", "scope": "Narrated record claim and description of GISS inputs. Timing, text and offsets require a reachable transcript or captions."}
+      ]
+    },
+    {
+      "id": "nasa-release",
+      "investigation": "nasa-2023",
+      "creator": "NASA Headquarters, reporting NASA GISS results",
+      "revision": "NASA release 24-008, 2024-01-12, same last-updated date",
+      "url": "https://www.nasa.gov/news-release/nasa-analysis-confirms-2023-as-warmest-year-on-record/",
+      "access": "Public release body inspected through web reader.",
+      "rights": "Link and attribute NASA GISS. Reuse of separate media assets is subject to NASA guidelines and individual credits.",
+      "sha256": null,
+      "locators": [
+        {"id": "nasa-baselines", "status": "checked", "target": "Opening body paragraph below the Spanish link and paragraph beginning ‘In 2023’", "scope": "NASA's 2023 global surface temperature anomalies, reference wording and dated ranking."},
+        {"id": "nasa-inputs", "status": "checked", "target": "Open Science in Action, first two paragraphs", "scope": "Land and marine measurement classes. No GISS–ERA5 overlap inventory."}
+      ]
+    },
+    {
+      "id": "copernicus-release",
+      "investigation": "nasa-2023",
+      "creator": "Copernicus Climate Change Service, implemented by ECMWF",
+      "revision": "English press release dated 2024-01-09. Mutable page with no retained snapshot.",
+      "url": "https://climate.copernicus.eu/copernicus-2023-hottest-year-record",
+      "access": "Public English release body inspected through web reader. Separate password-protected data page remains out of scope.",
+      "rights": "Link and attribute C3S/ECMWF. The release cites the Copernicus Products licence v1.2 for data and separate terms for other providers. No release images or data copied.",
+      "sha256": null,
+      "locators": [
+        {"id": "copernicus-baselines", "status": "checked", "target": "Introductory paragraphs, ERA5 anomaly map caption and Global surface air temperature highlights", "scope": "ERA5-based reporting, global annual anomalies, their reference periods and dated ranking."},
+        {"id": "copernicus-data", "status": "checked", "target": "Access to data", "scope": "Access restrictions, data licensing and use of the 1991–2020 climatological reference period."}
+      ]
+    }
+  ]
+}

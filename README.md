@@ -6,7 +6,7 @@ Start in chat, review the agent’s proposed plan and edit it before approval. S
 
 ## Project status
 
-The shared React + Tauri 2 interface includes an interactive, hand-authored K2-18 b example. Approve the sample plan to inspect recorded decisions and evidence scenarios. Live planning, search, durable history and unrestricted workflow editing are pending. [Why use Sift alongside n8n?](docs/WHY-SIFT.md)
+The shared React + Tauri 2 interface includes an interactive, hand-authored K2-18 b example. Approve the sample plan to inspect recorded decisions and evidence scenarios. The TypeScript backend validates versioned investigation snapshots. The shared engine evaluates exclusions and finds minimum cuts up to size two. The Stress test and version 1 receipt checker use the same evaluator. Live planning, search, and durable history remain pending. [Why use Sift alongside n8n?](docs/WHY-SIFT.md)
 
 ## Try the evidence test
 
@@ -19,15 +19,30 @@ The shared React + Tauri 2 interface includes an interactive, hand-authored K2-1
 
 ## Run the example
 
-Use Node 22.12+ and npm. Desktop development also requires the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+Use Node 22.12+ and npm. Desktop development also requires the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). Copy `.env.example` to `.env` only when configuring optional live provider keys. Offline contract tests and replay need no credentials.
+
+### Web and desktop frontend
 
 ```sh
 cd web
 npm ci
+npm test
+npm run build
 npm run dev
 ```
 
-Open the URL printed by Vite. For desktop, stop the web dev server and run `npm run tauri dev` from the same directory. Check the web build with `npm run build` and the desktop debug build with `npm run tauri build -- --debug --no-bundle`.
+Open the URL printed by Vite. For desktop, stop the web dev server and run `npm run tauri dev` from the same directory. Check the desktop debug build with `npm run tauri build -- --debug --no-bundle`.
+
+### TypeScript backend and shared contracts
+
+```sh
+cd backend
+npm ci
+npm test
+npm run build
+```
+
+Backend tests validate the synthetic snapshots and compare the shared engine's cuts against exhaustive singleton and pair enumeration. The web receipt checker uses the curated browser graph.
 
 The proposed Track 05 demo follows competing interpretations of telescope observations of K2-18 b.
 

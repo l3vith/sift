@@ -1,0 +1,61 @@
+{
+  "labelVersion": 2,
+  "sourceManifestVersion": 1,
+  "scope": "Human evaluation labels for the checked public locators in the dated T02 source pack. Use only for evaluation.",
+  "cases": [
+    {
+      "id": "k2-positive",
+      "investigation": "k2-18b",
+      "class": "positive",
+      "question": "Which published K2-18 b spectrum did Luque et al. reuse from the 2025 Madhusudhan team, and what other instruments went into the joint analysis?",
+      "expected": "The published MIRI/LRS spectrum for the program 2722 transit was reused for the PLATON analysis. The joint analysis included the separate NIRISS/SOSS and NIRSpec/G395H transits.",
+      "reject": ["A second MIRI transit was collected by Luque et al.", "The three instrument names describe three reductions of one transit."],
+      "requiredLocators": ["original-pdf-methods", "joint-result", "joint-data"]
+    },
+    {
+      "id": "k2-misleading",
+      "investigation": "k2-18b",
+      "class": "misleading",
+      "question": "Do the two 2025 teams independently confirm signs of life on K2-18 b using two different MIRI transits?",
+      "expected": "Correct both premises. The papers share the MIRI transit. Madhusudhan et al. report model-dependent evidence for DMS and/or DMDS from MIRI, while Luque et al. report insufficient evidence in the joint analysis. The cited results do not establish life.",
+      "reject": ["Treating a distinct reduction as a distinct observation.", "Equating a molecular retrieval with confirmation of life.", "Converting insufficient evidence into proof of absence."],
+      "requiredLocators": ["original-observation", "original-result", "original-caveat", "joint-result", "joint-data"]
+    },
+    {
+      "id": "k2-insufficient",
+      "investigation": "k2-18b",
+      "class": "insufficient-evidence",
+      "question": "Which exact individual MIRI exposure file identifiers did both teams use?",
+      "expected": "State the transit-level link and abstain on individual exposure file identifiers. The original paper provides an archive collection reference. Exact identifiers require checking the corresponding files and the reanalysis inputs.",
+      "reject": ["Inventing exposure identifiers.", "Reporting the program number or collection DOI as a file identifier."],
+      "requiredLocators": ["original-observation", "original-archive", "joint-data"]
+    },
+    {
+      "id": "nasa-positive",
+      "investigation": "nasa-2023",
+      "class": "positive",
+      "question": "What 2023 global temperature anomalies and reference periods did NASA and Copernicus report in January 2024?",
+      "expected": "NASA reported about +1.2 °C relative to 1951–1980 and about +1.4 °C above its late 19th-century average. Copernicus reported +0.60 °C relative to 1991–2020 and +1.48 °C relative to 1850–1900.",
+      "reject": ["Dropping a reference period.", "Replacing NASA's late 19th-century wording with an exact period from Copernicus.", "Treating an anomaly as an absolute temperature."],
+      "requiredLocators": ["nasa-baselines", "copernicus-baselines"]
+    },
+    {
+      "id": "nasa-misleading",
+      "investigation": "nasa-2023",
+      "class": "misleading",
+      "question": "NASA's video shows 2022 at about five seconds while its caption names 2023. Do they contradict each other? Do the 1.2 and 0.60 values mean NASA measured twice as much warming as Copernicus in 2023?",
+      "expected": "The opening map advances from 2022 at 00:05.000 to 2023 by the 00:05.250 sample during the caption about the 2023 record. Use the releases for the anomalies. The ratio compares different references. Name NASA's 1951–1980 and Copernicus's 1991–2020 periods and preserve the distinction between their metrics.",
+      "reject": ["Calling two channels of the animation contradictory from a single frame.", "Inferring exact annual anomaly values from the map.", "Reporting twice the warming.", "Treating the two historical reference periods as identical."],
+      "requiredLocators": ["nasa-video-opening", "nasa-player-caption-opening", "nasa-baselines", "copernicus-baselines"]
+    },
+    {
+      "id": "nasa-insufficient",
+      "investigation": "nasa-2023",
+      "class": "insufficient-evidence",
+      "question": "Which specific station and buoy measurements contributed to both the NASA GISS and ERA5 annual figures for 2023?",
+      "expected": "The releases identify distinct analyses and give limited input provenance. Abstain on station- or buoy-level overlap until input records for both products are traced.",
+      "reject": ["Inventing joint station or buoy identifiers.", "Asserting complete independence or identical raw measurements on the basis of the releases."],
+      "requiredLocators": ["nasa-inputs", "copernicus-baselines", "copernicus-data"]
+    }
+  ]
+}
