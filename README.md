@@ -2,11 +2,20 @@
 
 Sift traces research claims across papers, recordings and reports. Its central question is **what survives when you remove a source or exclude a measurement that several sources share?**
 
-The planned React Flow editor lets you drag research steps onto a canvas, connect parallel searches, compare their results and save the workflow for a new question.
+Start in chat, review the agent’s proposed plan and edit it before approval. Switch to Workflow or Split to follow each fact from its source through the comparison and into the brief, including why a step dropped it.
 
 ## Project status
 
-The shared React + Tauri 2 interface includes an interactive, hand-authored K2-18 b example. Switch between all evidence, hiding a paper and excluding the shared observation. Live discovery, automatic verdicts and the workflow editor are pending. [Why use Sift alongside n8n?](docs/WHY-SIFT.md)
+The shared React + Tauri 2 interface includes an interactive, hand-authored K2-18 b example. Approve the sample plan to inspect recorded decisions and evidence scenarios. Live planning, search, durable history and unrestricted workflow editing are pending. [Why use Sift alongside n8n?](docs/WHY-SIFT.md)
+
+## Try the evidence test
+
+1. Approve the sample plan. Open Workflow to inspect source access, citation checks and decisions about individual facts.
+2. Drag Knowledge graph to a pane edge and resize the divider. Follow both studies to the shared MIRI observation. The list offers the same records on a narrow screen.
+3. In Stress test, hide the original paper. One analysis remains available. Restore it, then exclude the shared transit. Both papers remain readable and both analyses require reanalysis.
+4. Export the receipt. From `web/`, run `npm run replay -- /path/to/sift-receipt.json` to reproduce the decisions offline. Run `npm test` for regression checks.
+
+[How the workspace and replay work](docs/adr/0004-replayable-workspace.md)
 
 ## Run the example
 

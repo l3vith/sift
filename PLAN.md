@@ -6,7 +6,7 @@
 
 **Stage question.** “Two teams disagree about a possible sign of life on K2-18 b. If we set aside one telescope observation, what can we still say?”
 
-This plan is for implementation. It does not report a working system. [Current work and ownership](docs/HANDOFF.md) · [agent instructions](AGENTS.md) · [source research](deep-research.md) · [terminology](GLOSSARY.md).
+The [local prototype](docs/adr/0004-replayable-workspace.md) demonstrates this intervention on curated records. Live discovery and independent verification remain planned. [Current work and ownership](docs/HANDOFF.md) · [agent instructions](AGENTS.md) · [source research](deep-research.md) · [terminology](GLOSSARY.md).
 
 ## 1. Definition of a successful entry
 
@@ -32,7 +32,7 @@ I reviewed [Feynman's site](https://www.feynman.is/), its [public repository](ht
 
 | Pattern | Adaptation | Acceptance check |
 |---|---|---|
-| Plan before collecting | Show the investigation questions, evidence needed and stop budget immediately. Let the user continue watching or cancel. | Plan remains visible after a failed fetch |
+| Plan before collecting | Show the investigation questions, evidence needed and stop budget immediately. Wait for explicit approval of the proposed revision before collecting evidence. | Plan remains visible after a failed fetch |
 | Scale effort to uncertainty | Direct lookup for one fact. Branch into supporting and challenging searches for contested claims. | A simple date lookup does not launch a full review |
 | Primary material over summaries | Screen metadata cheaply, then inspect methods and relevant figures in decisive papers. | Search snippets never receive direct evidence status |
 | Durable provenance | Persist a compact run snapshot and a readable evidence report from the same records. | Reload restores locators, failed attempts, assumptions and exclusions |
@@ -44,7 +44,7 @@ Do not copy the CLI, general drafting workflows or prompt files. The distinctive
 ## 3. Product walkthrough
 
 1. **Input.** Paste a question, public link or attach authorized material. Offer two labelled examples. Show whether discovery uses live public search or a disclosed local source collection. Never auto-send private uploads to a remote provider without a clear choice.
-2. **Plan.** Within the first interaction display the parsed clauses, unresolved terms, likely sources, budget and cancel button. Distinguish “speaker said X”, “the paper inferred X” and “X is established”. Ask a clarification only if ambiguity blocks a useful first search.
+2. **Plan.** Open in full-window chat. Offer Workflow and Split views without losing the conversation. The agent proposes a workflow. The user can inspect, edit and approve it. Require approval on the server before running any research tools. Scope edits produce a new draft. Within the first interaction display the parsed clauses, unresolved terms, likely sources, budget and cancel button. Distinguish “speaker said X”, “the paper inferred X” and “X is established”. Ask a clarification only if ambiguity blocks a useful first search.
 3. **Investigate.** Stream observable steps such as “Found DOI in video description”, “Checking dataset overlap” and “Searching for a reanalysis”. Each completed step opens its artifact. Show failures and skipped sources. No simulated progress or private reasoning.
 4. **Read.** Put the defensible sentence at the top. Each clause links to the corresponding graph region and comparison row. Display “supported”, “challenged”, “disputed” or “unresolved” within the inspected evidence. Preserve qualifiers such as “under this model”.
 5. **Inspect.** Selecting an edge opens the exact source location and a short explanation of the link. Let the user compare two methods passages or replay a few seconds around a timestamp. Include access limitations and origin-match evidence.
@@ -54,7 +54,7 @@ Do not copy the CLI, general drafting workflows or prompt files. The distinctive
 
 ### Canvas layout and interaction
 
-Desktop starts with a short claim strip and scenario controls. Place the graph in the center and a resizable evidence inspector on the right. Keep the investigation log collapsible below. Arrange claims, analyses, source passages and shared observations in stable columns. Default to the selected claim and one hop. Expand neighbors on demand. Keep removed nodes as labelled outlines so users can see what changed. Preserve camera position and selection through a scenario change.
+Default to full-window chat. Switching to Workflow expands the graph, and Split places the conversation beside it. Minimize back to chat without losing the draft, approval or trace. In Workflow, show the inspector below or beside the canvas. Keep the investigation log collapsible below. Arrange claims, analyses, source passages and shared observations in stable columns. Default to the selected claim and one hop. Expand neighbors on demand. Keep removed nodes as labelled outlines so users can see what changed. Preserve camera position and selection through a scenario change.
 
 Show arrows with explicit verbs such as “reports”, “uses”, “challenges” and “requires”. Repeated links to the same observation converge. Keep provisional matches dashed and labelled. Offer a list with the same actions and keyboard navigation. On narrow screens use a single active view with a persistent scenario header and a back path. Avoid graph-only interpretation, tiny source cards, red/green-only status and motion-dependent feedback. Verify 1366×768 and 390×844, keyboard focus, zoom, long titles, a 20-node graph and reduced motion.
 
@@ -177,7 +177,9 @@ Proposed minimal routes. Validate IDs, ownership and request sizes. Only expose 
 
 | Operation | Effect |
 |---|---|
-| POST /runs | Validate claim, URL or authorized upload reference, discovery mode and budget. Return run ID. |
+| POST /runs | Validate claim, URL or authorized upload reference, discovery mode and budget. Return run ID and proposed plan without starting collection. |
+| PATCH /runs/{id}/plan | Validate an edit, issue a new plan revision and invalidate prior approval for future execution. |
+| POST /runs/{id}/approve | Bind approval to the reviewed revision. Reject stale requests and start execution at most once. |
 | GET /runs/{id} | Current versioned snapshot, plan, evidence, coverage, scenario and report |
 | GET /runs/{id}/events | Ordered server-sent progress events with sequence IDs. Resume from last seen sequence or refetch snapshot. |
 | POST /runs/{id}/cancel | Stop new work and retain valid partial findings. Repeated cancellation is safe. |
@@ -185,7 +187,7 @@ Proposed minimal routes. Validate IDs, ownership and request sizes. Only expose 
 | POST /runs/{id}/recheck | Create a clean child run for the selected scenario. Return child ID. |
 | GET /runs/{id}/anchors/{anchorId} | Return an authorized excerpt, locator and permitted viewer reference. No arbitrary disk path or URL proxy. |
 
-Use multipart input for local uploads or an existing upload mechanism. Keep one source revision per content hash with separate provenance for each publisher. Prevent late responses from updating a newer selected run. Use queued, investigating, verifying, complete, partial, canceled and failed states. A partial run has at least one usable artifact plus explicit gaps. A failed run exposes a safe error and retry action. Recover a disconnected UI from the latest snapshot. On restart mark interrupted work partial and offer retry.
+Use multipart input for local uploads or an existing upload mechanism. Keep one source revision per content hash with separate provenance for each publisher. Prevent late responses from updating a newer selected run. Use drafting, awaiting approval, queued, investigating, verifying, complete, partial, canceled and failed states. A partial run has at least one usable artifact plus explicit gaps. A failed run exposes a safe error and retry action. Recover a disconnected UI from the latest snapshot. On restart mark interrupted work partial and offer retry.
 
 ### Security, reliability and cost
 
@@ -247,11 +249,13 @@ Wire deterministic hide/exclude/restore and shortest removal. Show exact changed
 
 **Pass:** no provider calls for simulation. A fresh run has its own trace, excludes prohibited evidence and retains allowed alternatives. Restore is identical to baseline. Rapid changes do not mix old and new versions. Target under 250 ms for a local simulation on the demo graph. Measure rather than promise.
 
-### T10 · Drag-and-drop research workflows in React Flow · before final evaluation
+### T10 · Agent-proposed workflows, approval and fact tracing in React Flow · before final evaluation
 
 Approved for implementation. Start the editor after T00, alongside T06. Use the T04 planner for execution and T07 for cuts. Share canvas styling and navigation with the evidence viewer. Keep separate graph state, selection and history. Workflow shows the method. Evidence shows the findings. Editing the method cannot alter a completed run.
 
-**Stage example.** Start with a question. Drag Find primary studies and Seek counterevidence from the palette. Connect the question to both. Wire their paper collections into Compare methods, then Check observation overlap and Report. Run it. Open an overlap result in Evidence. Return to Workflow, insert Find smallest cut before Report and run a new revision.
+**First priority.** Implement [approval and fact tracing](docs/adr/0003-plan-approval-and-fact-trace.md). The agent proposes the connected graph in chat. A blank editor is secondary. Add a draft state, revisions and an approval record bound to the exact workflow digest. Reject stale approval and hold material replans for renewed approval. Store fact ID, original anchor, upstream IDs, transformation, input/output step, decision, short reason and user override on each step. Record merges explicitly. A dropped fact must stay in history and cannot silently reappear in the brief. Test that every input has a disposition and every output traces to a source or labelled inference.
+
+**Stage example.** Start with a question. Review the proposed parallel searches, adjust the filtering stage and approve the revision. Click a dropped fact, open the source and compare it with its retained counterpart. Open an overlap result in Evidence. Return to Workflow, insert Find smallest cut before Report and run a new revision.
 
 1. **Editor.** Offer Blank, Check a quote and Compare studies. Let users drag blocks from a searchable palette onto a pan-and-zoom canvas, move them, connect and reconnect named handles, remove connections, duplicate blocks and edit options in a side panel. Use [React Flow's drag-and-drop examples](https://reactflow.dev/examples/interaction/drag-and-drop) for pointer handling and coordinate conversion. Support touch and keyboard via Add block and explicit input selectors. Moving a node changes layout only.
 2. **Contract.** Save workflow ID, name, revision, budget, nodes with stable ID, action type, validated options and position, and edges with source and target node IDs and port names. Keep the viewport as optional display state. Use local storage for templates. Attach an immutable snapshot to each run. Never save old findings, credentials, private source contents or evidence edges in a reusable template.

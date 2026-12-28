@@ -1,4 +1,12 @@
-# Why Sift when n8n exists?
+# Why use Sift alongside a research agent or n8n?
+
+## The judge gets to challenge the answer
+
+Ask a judge to pick a source they distrust. Hide it and show the surviving analysis. Then ask whether that analysis used the same telescope observation. Select the shared observation and watch both routes change to “Requires reanalysis”. The papers remain available to establish what their authors reported.
+
+A person can ask Claude or Codex to perform this analysis or write a checker. Sift makes the challenge repeatable for a reader who never saw the conversation. The reader can inspect which facts were dropped, change an assumption and replay an exported decision against the local fixture without a model account. The current demo proves consistency for one curated example. It says nothing about comparative accuracy on fresh inputs.
+
+For a fair comparison, give each system the same papers, a duplicate summary and an independent measurement. Score whether it identifies the duplicate, preserves independent support, separates attribution from empirical support and restores the original result. Publish the inputs and errors before making performance claims.
 
 **Use n8n to run a process. Use Sift when you need to defend a sentence.** A researcher should be able to see which observations support each clause, set one aside and get a precise explanation of what can still be said. The workflow editor is a way to repeat the method. Lead with the evidence, not the editor.
 

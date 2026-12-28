@@ -1,0 +1,387 @@
+/* Workflow canvas styles. Scoped to .pipeline so global layout CSS stays untouched. */
+.pipeline {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #0a0a0c;
+}
+.pipeline .stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  background: #0a0a0c;
+  background-image: radial-gradient(
+    ellipse at 50% 38%,
+    rgba(255, 155, 128, 0.035),
+    transparent 68%
+  );
+}
+.pipeline .stage .react-flow {
+  background-color: transparent;
+}
+.pipeline .stage .react-flow__pane {
+  cursor: grab;
+}
+.pipeline .stage .react-flow__pane:active {
+  cursor: grabbing;
+}
+.pipeline .stage .react-flow__node {
+  font-family: inherit;
+  transition: opacity 0.2s ease;
+}
+.pipeline .stage .react-flow__node.dragging .block {
+  cursor: grabbing;
+  border-color: #ff9b80;
+  box-shadow: 0 20px 42px rgba(0, 0, 0, 0.58);
+}
+.pipeline .stage .react-flow__node:focus {
+  outline: none;
+}
+.pipeline .stage .react-flow__node:focus-visible .block {
+  border-color: #ff9b80;
+  box-shadow: 0 0 0 3px rgba(255, 155, 128, 0.3);
+}
+.pipeline .stage .react-flow__node.dimmed {
+  opacity: 0.3;
+}
+.pipeline .stage .react-flow__edge {
+  transition: opacity 0.2s ease;
+}
+.pipeline .stage .react-flow__attribution {
+  background: transparent;
+  color: #555560;
+  font-size: 10px;
+  z-index: 3;
+}
+.pipeline .stage .react-flow__attribution a {
+  color: #666672;
+  background: transparent;
+}
+
+/* Step cards */
+.pipeline .stage .block {
+  position: relative;
+  box-sizing: border-box;
+  width: 184px;
+  height: 116px;
+  min-width: 184px;
+  padding: 10px 11px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  place-items: unset;
+  gap: 0;
+  text-align: left;
+  background: #141418;
+  border: 1px solid #2c2c34;
+  border-radius: 11px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.035),
+    0 8px 22px rgba(0, 0, 0, 0.32);
+  font-size: 13px;
+  cursor: grab;
+  overflow: visible;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.pipeline .stage .react-flow__node:hover .block {
+  border-color: #474753;
+  background: #17171c;
+}
+.pipeline .stage .react-flow__node.selected .block {
+  border-color: #ff9b80;
+  outline: none;
+  background: #19181d;
+  box-shadow:
+    0 0 0 3px rgba(255, 155, 128, 0.14),
+    0 10px 28px rgba(0, 0, 0, 0.42);
+}
+.pipeline .stage .block.pl-graph-node {
+  background: #17151c;
+  border-color: #46394f;
+}
+.pipeline .stage .react-flow__node:hover .block.pl-graph-node,
+.pipeline .stage .react-flow__node.selected .block.pl-graph-node {
+  border-color: #ff9b80;
+}
+.pipeline .stage .block.pl-note,
+.pipeline .stage .react-flow__node:hover .block.pl-note {
+  background: rgba(17, 17, 22, 0.78);
+  border: 1px dashed #2e2e38;
+  box-shadow: none;
+  cursor: grab;
+}
+
+.pipeline .pl-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+.pipeline .pl-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.pipeline .pl-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.pipeline .pl-note-icon {
+  background: rgba(142, 202, 230, 0.1);
+  color: #8ecae6;
+}
+.pipeline .pl-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.pipeline .pl-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 580;
+  letter-spacing: 0.01em;
+  color: #b8b8c3;
+  background: #1f1f26;
+  border: 1px solid #2e2e38;
+  white-space: nowrap;
+}
+.pipeline .pl-tag-arxiv {
+  color: #efc184;
+  background: rgba(241, 189, 119, 0.09);
+  border-color: rgba(241, 189, 119, 0.24);
+}
+.pipeline .pl-tag-check {
+  color: #86dcae;
+  background: rgba(124, 216, 170, 0.09);
+  border-color: rgba(124, 216, 170, 0.24);
+}
+.pipeline .pl-tick {
+  width: 14px;
+  height: 14px;
+  color: #7cd8aa;
+  flex: none;
+}
+.pipeline .block .pl-title {
+  display: block;
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1.2;
+  letter-spacing: -0.15px;
+  color: #f1f1f5;
+  white-space: nowrap;
+}
+.pipeline .stage .block .pl-sub {
+  display: block;
+  margin: 3px 0 0;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 430;
+  color: #9e9ea9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pipeline .pl-ids {
+  margin-top: auto;
+  font-size: 10px;
+  letter-spacing: 0.01em;
+  color: #747482;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pipeline .stage .pl-open-graph,
+.pipeline .stage .pl-open-graph:hover:not(:disabled) {
+  margin-top: auto;
+  width: 100%;
+  height: 23px;
+  padding: 0 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #ff9b80;
+  color: #240e06;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.pipeline .stage .pl-open-graph:hover:not(:disabled) {
+  background: #ffb299;
+}
+.pipeline .stage .pl-open-graph:focus-visible {
+  outline: 2px solid #ffb299;
+  outline-offset: 2px;
+}
+.pipeline .stage .pl-open-graph svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Connection anchors */
+.pipeline .stage .react-flow__handle {
+  width: 7px;
+  height: 7px;
+  min-width: 0;
+  min-height: 0;
+  background: #3d3d49;
+  border: 1.5px solid #121216;
+  border-radius: 50%;
+  opacity: 0.8;
+}
+.pipeline .stage .react-flow__node.selected .react-flow__handle {
+  background: #ff9b80;
+  border-color: #121216;
+  opacity: 1;
+}
+
+/* Overlays */
+.pipeline .stage .pl-status {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(20, 20, 25, 0.9);
+  border: 1px solid #272730;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  font-size: 11px;
+  font-weight: 530;
+  color: #c8c8d2;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.pipeline .pl-status .pl-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e0ab61;
+  box-shadow: 0 0 0 3px rgba(224, 171, 97, 0.14);
+  flex: none;
+}
+.pipeline .pl-status .pl-dot.is-done {
+  background: #7cd8aa;
+  box-shadow: 0 0 0 3px rgba(124, 216, 170, 0.14);
+}
+.pipeline .pl-status small {
+  font-size: 10.5px;
+  color: #7f7f8c;
+  margin-left: 2px;
+  padding-left: 8px;
+  border-left: 1px solid #2c2c36;
+}
+
+.pipeline .stage .pl-hint {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  z-index: 4;
+  font-size: 10.5px;
+  color: #6f6f7c;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.pipeline .stage .tools {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: rgba(21, 21, 26, 0.94);
+  border: 1px solid #2b2b34;
+  border-radius: 9px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+}
+.pipeline .stage .tools button {
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #b9b9c5;
+  cursor: pointer;
+}
+.pipeline .stage .tools button:hover:not(:disabled) {
+  background: #26262f;
+  color: #ffffff;
+}
+.pipeline .stage .tools button:focus-visible {
+  outline: 1.5px solid #ff9b80;
+  outline-offset: -1px;
+}
+.pipeline .stage .tools button svg {
+  width: 14px;
+  height: 14px;
+}
+.pipeline .pl-zoom {
+  min-width: 38px;
+  text-align: center;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #9c9ca8;
+  font-weight: 540;
+}
+.pipeline .pl-divider {
+  width: 1px;
+  height: 15px;
+  background: #2c2c36;
+  margin: 0 3px;
+  flex: none;
+}
+
+@media (max-width: 610px) {
+  .pipeline .stage .tools {
+    bottom: 8px;
+    left: 8px;
+  }
+  .pipeline .stage .tools button {
+    width: 26px;
+    height: 24px;
+    padding: 0;
+  }
+  .pipeline .stage .pl-status {
+    top: 8px;
+    left: 8px;
+  }
+}
