@@ -6,7 +6,21 @@ The planned React Flow editor lets you drag research steps onto a canvas, connec
 
 ## Project status
 
-Planning and research only. The application has not been built yet. The proposed Track 05 demo follows competing interpretations of telescope observations of K2-18 b.
+The shared React + Tauri 2 interface includes an interactive, hand-authored K2-18 b example. Switch between all evidence, hiding a paper and excluding the shared observation. Live discovery, automatic verdicts and the workflow editor are pending. [Why use Sift alongside n8n?](docs/WHY-SIFT.md)
+
+## Run the example
+
+Use Node 22.12+ and npm. Desktop development also requires the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite. For desktop, stop the web dev server and run `npm run tauri dev` from the same directory. Check the web build with `npm run build` and the desktop debug build with `npm run tauri build -- --debug --no-bundle`.
+
+The proposed Track 05 demo follows competing interpretations of telescope observations of K2-18 b.
 
 ## Start contributing
 

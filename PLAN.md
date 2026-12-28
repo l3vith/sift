@@ -58,11 +58,11 @@ Desktop starts with a short claim strip and scenario controls. Place the graph i
 
 Show arrows with explicit verbs such as “reports”, “uses”, “challenges” and “requires”. Repeated links to the same observation converge. Keep provisional matches dashed and labelled. Offer a list with the same actions and keyboard navigation. On narrow screens use a single active view with a persistent scenario header and a back path. Avoid graph-only interpretation, tiny source cards, red/green-only status and motion-dependent feedback. Verify 1366×768 and 390×844, keyboard focus, zoom, long titles, a 20-node graph and reduced motion.
 
-## 4. Proposed technical choices
+## 4. React + Tauri baseline and proposed backend
 
-Use a local-first single backend and one web client. Start with Python, FastAPI, Pydantic, SQLite, pytest, a TypeScript React/Vite client and React Flow for the canvas. Use a PDF reader with word coordinates such as pdfplumber, a browser PDF viewer, FFmpeg for permitted local media and an HTML parser for ordinary public pages. Start with lexical retrieval over the small source collection. Add embeddings only if a measured recall failure justifies them. Avoid a separate graph database, background queue service or orchestration framework for this scale.
+The [React + Tauri decision](docs/adr/0002-react-tauri.md) is settled. Keep both targets on the same frontend. Judge the product by the [evidence intervention test](docs/WHY-SIFT.md), not workflow node count. Use a local-first single backend and one web client. Start with Python, FastAPI, Pydantic, SQLite, pytest, a TypeScript React/Vite client and React Flow for the canvas. Use a PDF reader with word coordinates such as pdfplumber, a browser PDF viewer, FFmpeg for permitted local media and an HTML parser for ordinary public pages. Start with lexical retrieval over the small source collection. Add embeddings only if a measured recall failure justifies them. Avoid a separate graph database, background queue service or orchestration framework for this scale.
 
-These are proposed choices, not verified package versions. At T00 use Context7 and current official docs for integrations, confirm license, platform and provider access, then pin tested versions in lockfiles. Use one Python environment and one JS package manager. Prefer a single process for the demo with a simple bounded work queue, durable run state and an explicit restart-from-last-completed-step path. Never hold a database transaction across a network call.
+Frontend versions are locked in web/. Backend choices remain proposals. At T00 use Context7 and current official docs for integrations, confirm license, platform and provider access, then pin tested versions in lockfiles. Use one Python environment and one JS package manager. Prefer a single process for the demo with a simple bounded work queue, durable run state and an explicit restart-from-last-completed-step path. Never hold a database transaction across a network call.
 
 ### Models and tools
 
@@ -276,7 +276,7 @@ Run a clean setup, then a cold investigation, a warm investigation and a new jud
 
 ## 9. Evaluation protocol
 
-Compare A, plain retrieval with citations, B, graph with document removal, and C, full observation-aware investigation. Share model, eligible corpus, budget, time limit and question wording. Report when a baseline lacks an operation separately from wrong answers. For a fair text comparison ask each system the same counterfactual question. Use the same underlying admissible evidence for fresh searches. Separate graph recomputation from end-to-end model evaluation.
+Compare A, plain retrieval with citations, B, graph with document removal, and C, full observation-aware investigation. Share model, eligible corpus, budget, time limit and question wording. Report when a baseline lacks an operation separately from wrong answers. For a fair text comparison ask each system the same counterfactual question. Include the [n8n comparison](docs/WHY-SIFT.md) before making comparative claims. Use the same underlying admissible evidence for fresh searches. Separate graph recomputation from end-to-end model evaluation.
 
 | Pair | Controlled change | Required observation |
 |---|---|---|
