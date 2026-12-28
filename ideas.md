@@ -75,9 +75,9 @@ A researcher supplies a corrected paper, notes and lectures. Trace only statemen
 
 ## 10. Custom research workflows — save the method and test it on a new claim
 
-**Approved for implementation · T10.** A journalist saves a quote-checking routine that recovers adjacent speech and locates the original recording. A researcher saves a replication check that finds competing analyses and asks which measurements they share. Both can edit the steps and reuse the procedure on a new question.
+**Approved for implementation · T10.** A journalist saves a quote-checking routine that recovers adjacent speech and locates the original recording. A researcher saves a replication check that finds competing analyses and asks which measurements they share. Both build the method visually in React Flow. Drag research blocks from a palette, connect their ports, branch into parallel searches and join results for comparison. Save the layout and rerun with a new question. Switch to Evidence to inspect what the run found.
 
-**Judge move.** Duplicate the replication check, add “find the smallest evidence cut”, then run it on a new claim. Show which step produced each finding. Replay the original recipe to prove edits did not change the old investigation. Save instructions and constraints only. Evidence must be discovered afresh.
+**Judge move.** Duplicate the replication check, add “find the smallest evidence cut”, then run it on a new claim. Show which step produced each finding. Replay the original recipe to prove edits did not change the old investigation. Save the workflow graph, layout and settings without previous findings. Evidence must be discovered afresh.
 
 ## The 150-second demo I would enter
 

@@ -16,7 +16,7 @@ Planning snapshot · 28 December 2026 · [l3vith/sift](https://github.com/l3vith
 | T05 Verification and discovery | Waiting | T01, T04 | Unassigned · validated live routes |
 | T06 Canvas and source viewer | Waiting | T00 for fixture UI, T05 for live gate | Unassigned · browser workflow |
 | T07 Scenario isolation | Waiting | T01, T05, T06 | Unassigned · restore and fresh run |
-| T10 Custom research workflows | Waiting | T04, T06 editor, T07 for cuts | Unassigned · versioned recipes and fresh runs |
+| T10 React Flow workflow builder | Waiting | T00 for editor, T04 for execution, T07 for cuts | Unassigned · drag, wire, branch, join, save and rerun |
 | T08 Evaluation | Ready for label design | T02 for labels, T07 and T10 for full run | Unassigned · paired cases and actual scores |
 | T09 Release rehearsal | Waiting | T07, T08 | Unassigned · reproducibility and submission |
 

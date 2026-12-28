@@ -2,6 +2,8 @@
 
 Sift traces research claims across papers, recordings and reports. Its central question is **what survives when you remove a source or exclude a measurement that several sources share?**
 
+The planned React Flow editor lets you drag research steps onto a canvas, connect parallel searches, compare their results and save the workflow for a new question.
+
 ## Project status
 
 Planning and research only. The application has not been built yet. The proposed Track 05 demo follows competing interpretations of telescope observations of K2-18 b.
