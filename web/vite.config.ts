@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
+const backend = "http://127.0.0.1:" + (Number(process.env.SIFT_PORT) || 8787);
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
@@ -14,7 +15,10 @@ export default defineConfig(() => ({
   clearScreen: false,
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
-    proxy: { "/api/pilot": "http://127.0.0.1:8787" },
+    proxy: {
+      "/api/pilot": backend,
+      "/runs": backend,
+    },
     port: 1420,
     strictPort: true,
     host: host || false,

@@ -25,6 +25,12 @@ import "./App.css";
 import Evidence, { Source } from "./Evidence";
 import Workflow, { icons, colors } from "./Workflow";
 import { steps, trace, type Plan } from "./trace";
+import LiveResearch from "./LiveResearch";
+import LiveEvidence from "./LiveEvidence";
+import LiveCompare from "./LiveCompare";
+import LiveWorkflow from "./LiveWorkflow";
+import useLiveInvestigation from "./useLiveInvestigation";
+import "./live.css";
 
 function Mark() {
   return (
@@ -57,6 +63,13 @@ function Citation({ source }: { source: number }) {
 }
 export default function App() {
   const [dock, ready] = useState<DockviewApi>();
+  const [appMode, setAppMode] = useState<"live" | "sample">("sample");
+  const live = useLiveInvestigation({
+    active: appMode === "live",
+    onOpenEvidence: () => {
+      if (dock) show(dock, "knowledge");
+    },
+  });
   const graph = () => show(dock, "knowledge");
   const [plan, setPlan] = useState<Plan>({
     setup: false,
@@ -438,16 +451,73 @@ export default function App() {
       }}
     />
   );
+  const liveTitle = live.plan
+    ? (live.input?.text ?? "Live investigation").slice(0, 64)
+    : "New live investigation";
+  const liveChat = (
+    <LiveResearch
+      live={live}
+      onOpenEvidence={() => {
+        if (dock) show(dock, "knowledge");
+      }}
+      onOpenWorkflow={() => {
+        if (dock) show(dock, "workflow");
+      }}
+    />
+  );
+  const liveWorkflowPanel = (
+    <LiveWorkflow plan={live.plan} input={live.input} approval={live.approval} />
+  );
+  const liveEvidencePanel = (
+    <LiveEvidence
+      live={live}
+      onBackToChat={() => {
+        if (dock) show(dock, "chat");
+      }}
+    />
+  );
+  const liveVerificationPanel = (
+    <section className="liveChallengePane">
+      <div className="liveSectionBar">
+        <span className="liveSectionTitle">Verification and comparison</span>
+        <span className="liveBadge liveBadge-live">
+          {live.bundle?.live ? "Live result" : "Saved investigation"}
+        </span>
+      </div>
+      <div className="liveCompareScroll">
+        <LiveCompare
+          live={live}
+          compact
+          onSelectAnchor={(anchorId) => {
+            live.selectAnchor(anchorId);
+            if (dock) show(dock, "knowledge");
+          }}
+        />
+      </div>
+    </section>
+  );
+
   return (
-    <main>
+    <main data-app-mode={appMode}>
       <header>
         <div className="brand">
           <Mark />
           sift
         </div>
         <ChevronRight />
-        <strong>K2-18 b biosignatures</strong>
-        <small>Sample project</small>
+        <strong>{appMode === "live" ? liveTitle : "K2-18 b biosignatures"}</strong>
+        <select
+          aria-label="Research mode"
+          className="projectMode"
+          value={appMode}
+          onChange={(event) => {
+            setAppMode(event.target.value === "live" ? "live" : "sample");
+            if (dock) show(dock, "chat");
+          }}
+        >
+          <option value="sample">Sample project</option>
+          <option value="live">Live research</option>
+        </select>
         <button title="Split workspace" onClick={() => dock && split(dock)}>
           <Columns2 />
           Split
@@ -458,10 +528,13 @@ export default function App() {
       </header>
       <Workspace
         panels={{
-          chat,
-          workflow,
-          knowledge,
-          challenge: <Evidence plan={plan} approved={approved} />,
+          chat: appMode === "live" ? liveChat : chat,
+          workflow: appMode === "live" ? liveWorkflowPanel : workflow,
+          knowledge: appMode === "live" ? liveEvidencePanel : knowledge,
+          challenge:
+            appMode === "live" ? liveVerificationPanel : (
+              <Evidence plan={plan} approved={approved} />
+            ),
         }}
         ready={ready}
       />
