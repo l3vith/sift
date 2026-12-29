@@ -1,10 +1,12 @@
 import { createContext, useContext, type ReactNode } from "react";
 import {
   DockviewReact,
+  Orientation,
   themeDark,
   type DockviewApi,
   type IDockviewPanelHeaderProps,
   type IDockviewPanelProps,
+  type SerializedDockview,
 } from "dockview-react";
 import {
   Workflow,
@@ -38,17 +40,59 @@ function TabLabel({ api }: IDockviewPanelHeaderProps) {
   );
 }
 const layoutKey = "sift.workspace.v2";
+const groupId = "default";
+function defaultLayout(api: DockviewApi): SerializedDockview {
+  const ids = Object.keys(tabs) as Tab[];
+  const width = Math.max(1, Math.round(api.width || 0));
+  const height = Math.max(1, Math.round(api.height || 0));
+  return {
+    grid: {
+      root: {
+        type: "branch",
+        data: [
+          {
+            type: "leaf",
+            data: { views: ids, activeView: "chat", id: groupId },
+            size: width,
+          },
+        ],
+        size: height,
+      },
+      width,
+      height,
+      orientation: Orientation.HORIZONTAL,
+    },
+    panels: Object.fromEntries(
+      ids.map((id) => [
+        id,
+        {
+          id,
+          contentComponent: "panel",
+          title: tabs[id][0],
+          renderer: "onlyWhenVisible",
+          minimumHeight: 150,
+          minimumWidth: 240,
+        },
+      ]),
+    ),
+    activeGroup: groupId,
+  };
+}
 export function reset(api: DockviewApi) {
-  api.clear();
-  for (const id of Object.keys(tabs) as Tab[]) {
-    api.addPanel({
-      id,
-      component: "panel",
-      title: tabs[id][0],
-      renderer: "onlyWhenVisible",
-      minimumWidth: 240,
-      minimumHeight: 150,
-    });
+  try {
+    api.fromJSON(defaultLayout(api), { reuseExistingPanels: true });
+  } catch {
+    api.clear();
+    for (const id of Object.keys(tabs) as Tab[]) {
+      api.addPanel({
+        id,
+        component: "panel",
+        title: tabs[id][0],
+        renderer: "onlyWhenVisible",
+        minimumWidth: 240,
+        minimumHeight: 150,
+      });
+    }
   }
   api.getPanel("chat")?.api.setActive();
 }

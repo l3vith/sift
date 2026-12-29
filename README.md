@@ -17,6 +17,12 @@ The shared React + Tauri 2 interface includes an interactive, hand-authored K2-1
 
 [How the workspace and replay work](docs/adr/0004-replayable-workspace.md)
 
+## Local Codex pilot
+
+With a signed-in Codex CLI on PATH, run `cd backend && npm ci && npm run build && npm start` and start the web dev server separately. Open http://localhost:1420. Ask “Which evidence should I exclude? Ask me first.” Choose a reply or type one. The pilot selects a chart, table, dependency view or exclusion simulation. Sift computes values from the curated graph.
+
+Codex mode sends the prompt and up to four recent Codex turns to the signed-in provider. This uses account quota. Switch to Sample for offline interaction. The local development proxy expects backend port 8787. The packaged desktop app has no bundled pilot server.
+
 ## Run the example
 
 Use Node 22.12+ and npm. Desktop development also requires the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). Copy `.env.example` to `.env` only when configuring optional live provider keys. Offline contract tests and replay need no credentials.
@@ -42,7 +48,33 @@ npm test
 npm run build
 ```
 
-Backend tests validate the synthetic snapshots and compare the shared engine's cuts against exhaustive singleton and pair enumeration. The web receipt checker uses the curated browser graph.
+Backend tests validate the synthetic snapshots, compare the shared engine's cuts against exhaustive singleton and pair enumeration, exercise T03 safe fetch/ingestion, exercise the T04 approval-gated research loop and constrained Codex runner, and test Future AGI telemetry export. The web receipt checker uses the curated browser graph.
+
+### T04 / T05 live unseeded research CLI
+
+With a signed-in Codex CLI on `PATH`, propose a draft plan first (no network or model calls) from either a claim/question or a public HTTP(S) URL (e.g., video or paper link), then explicitly approve its `workflowDigest` to run live unseeded public academic retrieval (OpenAlex, arXiv, Crossref), T03 anchored citation verification, passage-grounded primary provenance checks, OpenCode `originMatch.ts` overlap matching, side-by-side comparison, bounded minimum cuts, and linked-only answer synthesis:
+
+```sh
+cd backend
+npm run research -- propose --question "Your research question" --out ../.local/plan.json
+# Or start from a public video/paper URL:
+npm run research -- propose --url "https://example.org/watch?v=..." --question "Optional claim" --out ../.local/plan.json
+
+# Run with optional root .env for Future AGI telemetry (never prints secrets):
+node --env-file=../.env --experimental-strip-types src/cli.ts run \
+  --plan ../.local/plan.json \
+  --approve-digest "<sha256:...>" \
+  --mode agent \
+  --max-docs 4 --max-searches 4 --max-model-calls 10 --deadline-seconds 180
+
+# Inspect the side-by-side comparison, origin matches, cuts, and unknowns:
+npm run research -- compare --run-id "<run:agent-...>"
+
+# Inspect the prose-free redacted trace:
+npm run research -- trace --run-id "<run:agent-...>"
+```
+
+Runs save private `run.json`, compiled `snapshot.json` (when valid), and allowlisted prose-free `trace.redacted.json` under `.local/runs/<runId>/` (`0o600`). When `FI_API_KEY`, `FI_SECRET_KEY`, and `FI_PROJECT_NAME` are unset, telemetry reports `missing_credentials` and the T04 gate reports `blocked`. See [docs/handoffs/T04.md](docs/handoffs/T04.md) and [docs/handoffs/T05.md](docs/handoffs/T05.md).
 
 The proposed Track 05 demo follows competing interpretations of telescope observations of K2-18 b.
 

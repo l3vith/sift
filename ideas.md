@@ -1,5 +1,9 @@
 # Track 05 · Ten ideas for a research agent
 
+[Final shortlist based on researcher discussions](docs/FINAL-IDEAS.md)
+
+[Follow-up research · ideas 11–22 and comparison tests](docs/RESEARCH-GAPS.md)
+
 For students, journalists, academics and researchers. The shared question is “Can I repeat this sentence, and what should I cite?” Ranked by my judgment of innovation, live demo potential, visible agent decisions and testability. Use one investigation on stage. Idea 10 is approved for implementation across topics.
 
 ## 1. Echo Chamber — five citations, how many independent witnesses?

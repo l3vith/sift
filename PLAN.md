@@ -8,6 +8,26 @@
 
 The [local prototype](docs/adr/0004-replayable-workspace.md) demonstrates this intervention on curated records. Live discovery and independent verification remain planned. [Current work and ownership](docs/HANDOFF.md) · [agent instructions](AGENTS.md) · [source research](deep-research.md) · [terminology](GLOSSARY.md).
 
+## Final product shortlist · 29 December 2026
+
+The [researcher discussions and acceptance examples](docs/FINAL-IDEAS.md) inform this ranking. The first four features form the hackathon demonstration. The last three extend the same workflow. Section 8 defines engineering dependencies and acceptance gates.
+
+| Priority | Feature | What the user can test |
+|---|---|---|
+| 1 | Live claim verification | Edit a sentence and see which words lost support. Open the exact passage, inspect what the agent could access and accept a narrower rewrite. |
+| 2 | Evidence dependency graph | Trace two analyses to one observation. Hide a paper, then exclude the observation and compare which claims survive. Keep uncertain overlap visible. |
+| 3 | Autonomous evidence repair | Approve a targeted search for a missing premise. See why the agent accepted a new observation, rejected a duplicate or stopped with an unresolved gap. |
+| 4 | Research coverage and reproducibility | Inspect queries, platforms, filters, failures and exclusions. Diagnose a missed paper and replay saved decisions separately from a fresh search. |
+| 5 | Contradiction investigation | Compare populations, methods, measurements and time windows side by side. Flag disagreements that the evidence cannot explain. |
+| 6 | Persistent research memory | Find a paper by the argument it supported and recover the original passage, draft location and reason for keeping or rejecting it. |
+| 7 | Multimodal evidence investigation | Follow a quotation to its timestamp, hear the surrounding question and qualification, and compare the statement with the cited slide or paper. |
+
+**Demo sequence.** Let a judge change “two analyses” to “two independent observations.” Show where the wording exceeds the evidence, trace the shared transit and exclude it. Preserve what the papers reported. Offer a narrower sentence or an approved search for independent evidence, then export the decision record.
+
+### Inline pilot interactions · T04 and T06
+
+Codex can request an AG-UI clarification when a preference or interpretation affects the next step. Render options and allow free text. Resume with the answer and keep plan approval separate. Render charts, tables and graph views from validated evidence IDs. Never execute generated markup. The current development slice supports the curated baseline and two exclusion scenarios. Extend to live records, durable answers and traced tool calls before claiming live research.
+
 ## 1. Definition of a successful entry
 
 | Judging area | What to put on screen | Failure that loses credibility |

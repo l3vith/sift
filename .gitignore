@@ -7,6 +7,7 @@ coverage/
 # Local private data, caches, media, and run state
 .local/
 *.local
+.commandcode/
 
 # Environment files (keep .env.example)
 .env

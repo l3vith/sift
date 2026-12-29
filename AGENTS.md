@@ -38,6 +38,8 @@ Use Context7 MCP for current documentation whenever asked about a library, frame
 
 ## Working conventions
 
+- Prefer useful visual output even when unprompted, both in replies and in the pilot. Use charts for comparisons, graphs for relationships and tables for exact values. Respect explicit format requests, preserve accessible labels and never invent data to fill a visual.
+
 - Keep the deterministic engine free of model, network, database and UI imports. Keep source readers separate from the planner. Use the project’s existing validation and test tools when present. Add a small test for each nontrivial behavior and each bug.
 - The backend owns verdicts. UI filters only affect visibility. A scenario action must explicitly name what is being excluded. Use keyboard-operable controls, text labels in addition to color, a readable list alternative, focus restoration and accessible source links.
 - Preserve the original question, plan, fetched source metadata, failed attempts, evidence and remaining gaps in the run record. Record observable tool inputs and concise reasons. Never request or store private model reasoning.

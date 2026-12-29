@@ -1,16 +1,13 @@
+import Pilot from "./Pilot";
 import { useState } from "react";
 import {
   ChevronsUpDown,
   ChevronRight,
-  ChevronDown,
-  ArrowUp,
   RotateCcw,
   Network,
   Workflow as Flow,
   Columns2,
   Check,
-  Paperclip,
-  SlidersHorizontal,
   ArrowUpRight,
   Pencil,
   PanelRightClose,
@@ -204,93 +201,75 @@ export default function App() {
     </div>
   );
   const chat = (
-    <aside>
-      <div className="scroll">
-        <div className="thread">
-          <div className="prompt">{question}</div>
-          <div className="author">
-            <Mark />
-            Sift
-          </div>
-          <p>
-            {approved
-              ? "I traced both analyses back to the same MIRI transit. The teams interpreted it differently. Neither paper establishes life."
-              : "I’ll compare the methods in both papers to see whether the teams observed separate transits or analyzed the same data. Review my plan before I start."}
-          </p>
-          <div className="plan">
-            <div className="bar">
-              <Flow />
-              Research plan{" "}
-              <small>{approved ? "Approved" : "Awaiting approval"}</small>
-            </div>
-            {steps.map((step, i) => {
-              const Icon = icons[i];
-              return (
+    <Pilot plan={plan} graph={graph}>
+      <div className="prompt">{question}</div>
+      <div className="author">
+        <Mark />
+        Sift
+      </div>
+      <p>
+        {approved
+          ? "I traced both analyses back to the same MIRI transit. The teams interpreted it differently. Neither paper establishes life."
+          : "I’ll compare the methods in both papers to see whether the teams observed separate transits or analyzed the same data. Review my plan before I start."}
+      </p>
+      <div className="plan">
+        <div className="bar">
+          <Flow />
+          Research plan{" "}
+          <small>{approved ? "Approved" : "Awaiting approval"}</small>
+        </div>
+        {steps.map((step, i) => {
+          const Icon = icons[i];
+          return (
+            <button className="step" key={step.title} onClick={() => open(i)}>
+              <Icon color={colors[i]} />
+              <div>
+                <strong>{step.title}</strong>
+                <span>{step.description}</span>
+              </div>
+              {approved ? <small>{labels[i]}</small> : <ChevronRight />}
+            </button>
+          );
+        })}
+        {edit && settings}
+        <div className="bar">
+          <button onClick={() => open(2)}>
+            {approved ? "Trace facts" : "View workflow"}
+            <ArrowUpRight />
+          </button>
+          {controls}
+        </div>
+      </div>
+      {approved && (
+        <div className="summary">
+          <strong>Research brief</strong>
+          {records[3]
+            .filter((r) => r.kept)
+            .map((r) => (
+              <p key={r.id}>
                 <button
-                  className="step"
-                  key={step.title}
-                  onClick={() => open(i)}
+                  className="traceLink"
+                  title="Follow fact through workflow"
+                  onClick={() => {
+                    open(3);
+                    focus(r.id);
+                  }}
                 >
-                  <Icon color={colors[i]} />
-                  <div>
-                    <strong>{step.title}</strong>
-                    <span>{step.description}</span>
-                  </div>
-                  {approved ? <small>{labels[i]}</small> : <ChevronRight />}
-                </button>
-              );
-            })}
-            {edit && settings}
-            <div className="bar">
-              <button onClick={() => open(2)}>
-                {approved ? "Trace facts" : "View workflow"}
-                <ArrowUpRight />
-              </button>
-              {controls}
-            </div>
-          </div>
-          {approved && (
-            <div className="summary">
-              <strong>Research brief</strong>
-              {records[3]
-                .filter((r) => r.kept)
-                .map((r) => (
-                  <p key={r.id}>
-                    <button
-                      className="traceLink"
-                      title="Follow fact through workflow"
-                      onClick={() => {
-                        open(3);
-                        focus(r.id);
-                      }}
-                    >
-                      {r.text} <GitFork />
-                    </button>{" "}
-                    <Citation source={r.source} />
-                  </p>
-                ))}
-              <button onClick={() => show(dock, "challenge")}>
-                <GitFork />
-                Stress-test the conclusion
-              </button>
-              <button onClick={() => open(3)}>
-                Inspect retained and dropped facts <ArrowUpRight />
-              </button>
-            </div>
-          )}
+                  {r.text} <GitFork />
+                </button>{" "}
+                <Citation source={r.source} />
+              </p>
+            ))}
+          <button onClick={() => show(dock, "challenge")}>
+            <GitFork />
+            Stress-test the conclusion
+          </button>
+          <button onClick={() => open(3)}>
+            Inspect retained and dropped facts <ArrowUpRight />
+          </button>
         </div>
-      </div>
-      <div className="composer">
-        <textarea placeholder="Ask a follow-up…" aria-label="Draft follow-up" />
-        <div>
-          <Paperclip />
-          <SlidersHorizontal />
-          Deep research
-          <ChevronDown />
-          <ArrowUp className="send" />
-        </div>
-      </div>
-    </aside>
+      )}
+    </Pilot>
   );
   const workflow = (
     <section className={expanded ? "expanded" : ""}>

@@ -5,6 +5,9 @@
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "opener:default"
+    "opener:default",
+    "allow-pilot-request",
+    "allow-pilot-openui-stream",
+    "allow-pilot-cancel"
   ]
 }
