@@ -1094,9 +1094,8 @@ header > strong {
 .liveExcerpt blockquote {
   margin: 0;
   padding: 10px 12px;
-  border-left: 3px solid #5f8bc4;
   background: #121722;
-  border-radius: 0 8px 8px 0;
+  border-radius: 8px;
   font-size: 13px;
   line-height: 1.55;
   white-space: pre-wrap;
