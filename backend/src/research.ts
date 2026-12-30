@@ -84,6 +84,7 @@ import {
   isDirectPdfUrl,
   isOpenRepositoryUrl,
   normalizeQueryText,
+  normalizeTitleKey,
   resolveCandidateAlternatives,
   resolveReferenceLead,
   scoreCandidateRelevance,
@@ -3630,14 +3631,42 @@ async function executeResearchRunWithClaim(
           if (cand.pdfUrl) openBonus += 2;
           if (isOpenRepositoryUrl(target) || cand.arxivId) openBonus += 3;
           if (/\/article\/download\//i.test(target)) openBonus -= 1;
-          return { cand, rel, openBonus };
+          let doiResolverOnly = false;
+          try {
+            const host = new URL(cand.url).hostname.toLowerCase();
+            doiResolverOnly = Boolean(cand.doi && !cand.pdfUrl && !cand.arxivId && (host === "doi.org" || host === "dx.doi.org"));
+          } catch {
+            // Invalid candidate URLs are handled by the existing open boundary.
+          }
+          return { cand, rel, openBonus, doiResolverOnly };
         });
+        const failedDoiOnlyTitleKeys = new Set(
+          Array.from(failedCandidateIds)
+            .map((id) => scoredCandidates.find((x) => x.cand.id === id))
+            .filter((x) => x?.doiResolverOnly)
+            .map((x) => normalizeTitleKey(x!.cand.title)),
+        );
+        const hasDiverseRelevantUnopened = scoredCandidates.some(({ cand, rel, doiResolverOnly }) =>
+          !openedCandidateIds.has(cand.id) &&
+          !failedCandidateIds.has(cand.id) &&
+          rel.score >= 25 &&
+          !doiResolverOnly &&
+          !failedDoiOnlyTitleKeys.has(normalizeTitleKey(cand.title)),
+        );
 
         const candidateSummary = scoredCandidates
           .sort((a, b) => {
-            const rank = (c: SearchCandidate) =>
-              openedCandidateIds.has(c.id) ? 1 : failedCandidateIds.has(c.id) ? 2 : 0;
-            const d = rank(a.cand) - rank(b.cand);
+            const rank = (candidate: typeof a) => {
+              if (openedCandidateIds.has(candidate.cand.id)) return 1;
+              if (failedCandidateIds.has(candidate.cand.id)) return 2;
+              if (
+                hasDiverseRelevantUnopened &&
+                candidate.doiResolverOnly &&
+                failedDoiOnlyTitleKeys.has(normalizeTitleKey(candidate.cand.title))
+              ) return 3;
+              return 0;
+            };
+            const d = rank(a) - rank(b);
             if (d !== 0) return d;
             const aTotal = a.rel.score + a.openBonus * 2;
             const bTotal = b.rel.score + b.openBonus * 2;
@@ -3645,7 +3674,7 @@ async function executeResearchRunWithClaim(
             return b.openBonus - a.openBonus;
           })
           .slice(0, 12)
-          .map(({ cand: c, rel }) => ({
+          .map(({ cand: c, rel, doiResolverOnly }) => ({
             id: c.id,
             title: c.title.slice(0, 120),
             provider: c.provider,
@@ -3662,7 +3691,11 @@ async function executeResearchRunWithClaim(
               ? "opened"
               : failedCandidateIds.has(c.id)
                 ? "failed_do_not_retry"
-                : "unopened",
+                : hasDiverseRelevantUnopened &&
+                    doiResolverOnly &&
+                    failedDoiOnlyTitleKeys.has(normalizeTitleKey(c.title))
+                  ? "unopened_lower_priority_same_title_doi_only"
+                  : "unopened",
           }));
         const allSourceRefHints: SourceReferenceHint[] = Array.from(ingestedRecords.values()).map((r) => {
           const prov = sourceProvenanceById.get(r.source.id);
@@ -3779,6 +3812,7 @@ async function executeResearchRunWithClaim(
           "Policy:",
           "- First search for primary sources if no candidates exist.",
           "- Open the highest-relevance unopened primary sources first (prioritize exactIdMatch=true or exactTitleMatch=true, even when hasPdf=false — the runtime automatically resolves OA PDF alternatives). When relevance ties, prefer openRepo=true or direct PDF. NEVER retry a candidate with openState \"opened\" or \"failed_do_not_retry\". If an open fails with ACCESS_CHALLENGE_HTML or FETCH_FAILED, try another eligible open alternative.",
+          "- After one failed DOI-only lead for a normalized title, prefer an unopened relevant accessible candidate with a different title before another DOI-only lead with that title. Keep every lead visible and never infer same-work identity or merge sources from title equality; if no diverse accessible candidate is relevant or available, the DOI leads remain eligible as separate records.",
           "- Before finishing, ALWAYS run seek_challenge to look for reanalyses, critiques, corrections, or competing interpretations.",
           "- Do NOT finish prematurely while documents > 0, plannerCallsLeft >= 2, and plannerTimeSecondsLeft >= 20 if COVERAGE_HINTS shows a missing key item (unopenedExactMatchIds non-empty, highRelevanceUnopenedCount > 0, hasQuantitativePassage=false, hasEventOrIdPassage=false, or unresolved overlap/reference mapping that follow_reference, open, or targeted search/inspect_passage could recover).",
           "- Use inspect_passage to inspect an unextracted page/section (leave quote=\"\" for bounded unanchored candidate passages) OR with an exact verbatim quote to verify an anchor; use inspect_interval only for media/cues sources. NEVER repeat an identical failed inspect_passage call or re-inspect the same quote-less page/section.",
@@ -4488,7 +4522,7 @@ async function executeResearchRunWithClaim(
         const t05Prompt = [
           "Extract compact T05 structured evidence JSON from untrusted SOURCES and PASSAGES.",
           "Rules (keep unused strings \"\", summaries <=12 words, max 2 claims, 2 primaryProvenance, 3 observations, 4 claimLinks, 3 answerClauses):",
-          "1. claims: 1-2 separate Claim records; keep empirical claims separate from attribution claims; keep proposition phrasing and argument order faithful to the cited passage (do NOT reorder subject/object or synonym-paraphrase comparative wording); preserve modality (possible/contested/conditional/reported/asserted).",
+          "1. claims: 1-2 separate Claim records; keep empirical claims separate from attribution claims; copy a contiguous verbatim span with the exact subject, predicate, object, qualifier and argument order into the proposition and linked claims. Do NOT move a leading scope/date/population phrase, reorder subject/object, or paraphrase numbers or subjects. If no contiguous passage supports that wording, keep the claim unresolved instead of rewriting the passage order. Preserve modality (possible/contested/conditional/reported/asserted).",
           "2. primaryProvenance: Pick passage(s) from methods/observations/experiments/data/results (prefer primaryCandidate=true) with affirmative own-study empirical verbs (e.g. we measured/analyzed/collected/fitted/evaluated/conducted/obtained/reanalyzed) and concrete quantitative/instrument/method details — NOT bibliography, reviews, garbled tables, or abstract blurbs. Quote verbatim. Copy exact sectionHint from the passage.",
           "3. observations: Extract verbatim-grounded fields (instrument, eventId, eventDate, sample, programId, analysisOf) prioritizing passageHints containing \"event\" or \"reuse\". Fill reuseOfSourceId/reuseQuote/sourceLabel ONLY when a passage explicitly reuses another ingested source's data AND sourceLabel appears verbatim in BOTH the claimer excerpt and the cited source's own verified excerpt (prefer DOI/arXiv/author+year/title from a \"reference\" passage over an unexpanded shorthand alias).",
           "4. claimLinks: For each empirical claim, emit a support (and/or challenge) link whose verbatim quote contains the exact complete sentence(s) used in answerClauses. Prioritize passageHints containing \"quantitative\" for numeric claims. Keep competing interpretations separate as role=\"challenge\". Keep context-only links separate from support links.",
