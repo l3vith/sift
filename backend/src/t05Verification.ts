@@ -679,6 +679,11 @@ function normalizeOrderedText(text: string): string {
     .replace(/<=/g, " ≤ ")
     .replace(/>=/g, " ≥ ")
     .replace(/°\s*([CFK])\b/gi, (_, u: string) => ` °${u.toLowerCase()} `)
+    // PDF text extraction can separate the decimal point from both digits.
+    .replace(
+      /(?<=\d)\s+\.\s+(?=\d+(?:\s*(?:[.,!?;:]|\b(?:bleu|%|percent|sigma|σ|nm|μm|um|mm|cm|m|km|mg|g|kg|ml|mL|L|ms|s|sec|min|hr|Hz|kHz|MHz|GHz|eV|keV|MeV|K|°C|deg|ppm|ppb|dB|CI|SD|SE|IQR|OR|RR|HR|AUC|RMSE|MAE|R2|R²)\b)))/gi,
+      ".",
+    )
     .replace(/(\d),(\d{3})\b/g, "$1$2");
 }
 
@@ -1328,9 +1333,14 @@ function checkStructuralAlignment(params: {
   // Separate 4-digit year tokens from measurement numbers so moving a sole year
   // qualifier ("from 2024 ... 2.1 °C" vs "2.1 °C in 2024") does not masquerade as
   // a swapped measurement, while swapped measurements or swapped years always fail.
-  const isYearTok = (tok: OrderedToken) => tok.isNumber && /^(?:18|19|20)\d{2}$/.test(tok.norm);
+  const isYearTok = (tok: OrderedToken, tokens?: readonly OrderedToken[], index = -1) => {
+    if (!tok.isNumber || !/^(?:18|19|20)\d{2}$/.test(tok.norm)) return false;
+    const next = index >= 0 ? tokens?.[index + 1]?.norm : undefined;
+    return !next || !/^(?:participants?|points?|responses?|cases?|records?|samples?|subjects?|people|patients?|items?|trials?)$/i.test(next);
+  };
   const claimSegs = splitTokensIntoAtomicSegments(claimTokens);
   const excSegs = splitTokensIntoAtomicSegments(excTokens);
+  const excSentenceSegs = splitTokensIntoSentences(excTokens);
   const checkForwardSubseq = (sub: string[], sup: string[]) => {
     let ni = 0;
     for (let ei = 0; ei < sup.length && ni < sub.length; ei++) {
@@ -1347,8 +1357,8 @@ function checkStructuralAlignment(params: {
       reasons.push("Numeric values appear in a different order than in the excerpt.");
     }
   }
-  const claimYearSeq = claimTokens.filter(isYearTok).map((t) => t.norm);
-  const excYearSeq = excTokens.filter(isYearTok).map((t) => t.norm);
+  const claimYearSeq = claimTokens.filter((t, i) => isYearTok(t, claimTokens, i)).map((t) => t.norm);
+  const excYearSeq = excTokens.filter((t, i) => isYearTok(t, excTokens, i)).map((t) => t.norm);
   if (claimYearSeq.length >= 2 && excYearSeq.length >= 2) {
     if (!checkForwardSubseq(claimYearSeq, excYearSeq)) {
       issueCodes.push("NUMBER_BINDING_MISMATCH");
@@ -1357,19 +1367,56 @@ function checkStructuralAlignment(params: {
   }
 
   for (const cs of claimSegs) {
-    const csNums = cs.filter((t) => t.isNumber).map((t) => t.norm);
+    // Years are scope metadata checked above; they should not have to share a
+    // comma-delimited subject segment with a separately reported measurement.
+    const csNums = cs.filter((t, i) => t.isNumber && !isYearTok(t, cs, i)).map((t) => t.norm);
     if (csNums.length === 0) continue;
     const csExactShared = cs.filter(
       (t) =>
         t.isDistinctive &&
+        !isYearTok(t, cs, cs.indexOf(t)) &&
         !t.isNumber &&
         excTokens.some((et) => tokensMatchForScope(t, et)),
     );
-    const matchingExcSeg = excSegs.find((es) => {
+    const sameAtomicSegment = (es: readonly OrderedToken[]) => {
       const esNums = new Set(es.filter((t) => t.isNumber).map((t) => t.norm));
       if (!csNums.every((n) => esNums.has(n))) return false;
       return csExactShared.every((ct) => es.some((et) => tokensMatchForScope(ct, et)));
-    });
+    };
+    const singleNumberIntroFrame = (es: readonly OrderedToken[]) => {
+      if (csNums.length !== 1) return false;
+      const segments = splitTokensIntoAtomicSegments(es);
+      const numberSegmentIndex = segments.findIndex((segment) =>
+        segment.some((t) => t.isNumber && t.norm === csNums[0]),
+      );
+      if (numberSegmentIndex < 1) return false;
+      const prefix = segments.slice(0, numberSegmentIndex).flat();
+      const resultSegment = segments[numberSegmentIndex]!;
+      const prefixHead = prefix.find((t) => !t.isPunct)?.norm;
+      if (!prefixHead || !/^(?:with|using|under|through|based)$/.test(prefixHead)) return false;
+      if (resultSegment[0]?.norm !== "we" && resultSegment[0]?.norm !== "our") return false;
+      if (!resultSegment.some((t) => /^(?:achieve[sd]?|obtain(?:ed|s)?|report(?:ed|s)?|measure[ds]?|record(?:ed|s)?|find(?:s|ing)?|estimate[ds]?)$/.test(t.norm))) return false;
+      const firstNumberIndex = cs.findIndex((t) => t.isNumber && !isYearTok(t, cs, cs.indexOf(t)));
+      const subjectTokens = cs.slice(0, firstNumberIndex).filter(
+        (t) => t.isDistinctive && !t.isNumber && !t.isPunct && !t.isClauseSep && !/^(?:achieve[sd]?|obtain(?:ed|s)?|report(?:ed|s)?|measure[ds]?|record(?:ed|s)?|find(?:s|ing)?|estimate[ds]?)$/.test(t.norm),
+      );
+      const prefixTokens = prefix.filter((t) => t.isDistinctive && !t.isNumber && !t.isPunct);
+      return subjectTokens.length >= 2 && checkForwardSubseq(
+        subjectTokens.map((t) => t.norm),
+        prefixTokens.map((t) => t.norm),
+      );
+    };
+    const matchingExcSeg = excSegs.find(sameAtomicSegment) ??
+      (csNums.length === 1
+        ? excSentenceSegs.find((es) => {
+            const numberSegment = splitTokensIntoAtomicSegments(es).find((segment) =>
+              segment.some((t) => t.isNumber && t.norm === csNums[0]),
+            );
+            const startsContinuation = /ing$/.test(numberSegment?.[0]?.norm ?? "");
+            const hasConjunction = es.some((t) => CLAUSE_CONJUNCTION_SEPS.has(t.norm));
+            return (!hasConjunction && startsContinuation && sameAtomicSegment(es)) || singleNumberIntroFrame(es);
+          })
+        : undefined);
     if (!matchingExcSeg) {
       issueCodes.push("NUMBER_BINDING_MISMATCH");
       reasons.push(
@@ -1431,8 +1478,13 @@ function checkStructuralAlignment(params: {
 
   // 10. Preserved numeric bound/uncertainty qualifiers (`at least`, `approximately`, `±`, etc.)
   for (const q of NUMERIC_QUALIFIER_PATTERNS) {
-    if (q.re.test(scopeRawNorm) && !q.re.test(claimRawNorm)) {
-      if (claimNumSeq.length > 0) {
+    const match = q.re.exec(scopeRawNorm);
+    if (match && !q.re.test(claimRawNorm)) {
+      const after = scopeRawNorm.slice(match.index + match[0].length, match.index + match[0].length + 32);
+      const before = scopeRawNorm.slice(Math.max(0, match.index - 32), match.index);
+      const nearbyNumber = /[-+]?\d+(?:\.\d+)?/.exec(q.label === "±" ? before : after)?.[0];
+      const appliesToClaim = !nearbyNumber || claimTokens.some((t) => t.isNumber && t.norm === nearbyNumber);
+      if (claimNumSeq.length > 0 && appliesToClaim) {
         issueCodes.push("QUALIFIER_DROPPED");
         reasons.push(`Claim drops numeric qualifier "${q.label}" present in the excerpt.`);
       }
@@ -1874,7 +1926,7 @@ const SELF_SECONDARY_RE =
   /\b(?:isbn\s*[-:\d]{9,}|buy\s+(?:this|the)\s+(?:book|pdf)|add\s+to\s+cart|table\s+of\s+contents|proceedings\s+catalog|systematic\s+review|literature\s+review|scoping\s+review|meta-analysis|editorial\s+note|book\s+review|encyclopedia\s+entry|press\s+release|news\s+brief|digest\s+of\s+studies|summary\s+of\s+prior\s+work|in\s+this\s+review|we\s+review\s+(?:recent|existing|prior|\d+))\b/i;
 
 const EMPIRICAL_ACTION_RE =
-  /\b(?:measured?|observed?|collected?|analy[sz]ed?|acquired?|recorded?|simulated?|fitted?|computed?|evaluated?|tested?|trained?|sampled?|surveyed?|recruited?|conducted?|performed?|obtained?|retrieved?|derived?|quantified?|estimated?|calibrated?|ran|compared\s+against|extracted?|sequenced?|assayed?|modeled|modelled|reanaly[sz]ed?)\b/i;
+  /\b(?:measured?|observed?|collected?|analy[sz]ed?|acquired?|recorded?|simulated?|fitted?|computed?|evaluated?|tested?|trained?|sampled?|surveyed?|recruited?|conducted?|performed?|obtained?|retrieved?|derived?|quantified?|estimated?|calibrated?|ran|compared\s+against|outperform(?:s|ed|ing)?|extracted?|sequenced?|assayed?|modeled|modelled|reanaly[sz]ed?)\b/i;
 
 const QUANT_OR_METHOD_SPEC_RE =
   /(?:±|\+\/-|\bp\s*[<=>]\s*0?\.\d+|\bn\s*=\s*\d+|\bSNR\b|\b\d+(?:\.\d+)?\s*(?:%|percent|sigma|σ|nm|μm|um|mm|cm|m|km|mg|g|kg|ml|mL|L|ms|s|sec|min|hr|Hz|kHz|MHz|GHz|eV|keV|MeV|K|°C|deg|ppm|ppb|dB|CI|SD|SE|IQR|OR|RR|HR|AUC|RMSE|MAE|R2|R²)\b|\b(?:19|20)\d{2}\b|\b(?:instrument|spectrograph|telescope|microscope|sensor|detector|cohort|trial|dataset|corpus|benchmark|assay|protocol|pipeline|algorithm|model|sample|specimen|transit|spectrum|spectra|table\s+\d+|figure\s+\d+|fig\.\s*\d+|equation\s+\d+)\b)/i;

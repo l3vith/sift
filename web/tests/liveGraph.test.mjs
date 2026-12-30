@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { VALID_SYNTHETIC_SNAPSHOT } from "../../shared/fixtures/index.ts";
 import {
   buildLiveGraph,
+  buildAnchorOpenUrlWeb,
   buildComparisonView,
   claimStatusLabel,
   computeLiveLayout,
@@ -15,6 +16,18 @@ import {
 } from "../src/liveGraph.ts";
 
 const snapshot = structuredClone(VALID_SYNTHETIC_SNAPSHOT);
+
+test("source links use the stored PDF page or media interval instead of a stale fragment", () => {
+  const source = { canonicalUrl: "https://example.org/paper.pdf#page=12" };
+  assert.equal(
+    buildAnchorOpenUrlWeb(source, { kind: "pdf", page: 4, printedFolio: "4", box: null }),
+    "https://example.org/paper.pdf#page=4",
+  );
+  assert.equal(
+    buildAnchorOpenUrlWeb(source, { kind: "media", startMs: 12000, endMs: 18250 }),
+    "https://example.org/paper.pdf#t=12,18.25",
+  );
+});
 
 test("live graph converts validated snapshot records with explicit relationship labels", () => {
   const model = buildLiveGraph(snapshot);
@@ -200,7 +213,7 @@ test("source inspector resolves PDF, HTML, media, table and unavailable-source l
       author: "Dr. Ada Lovelace",
       verified: true,
       locatorLabel: "PDF page 3",
-      openUrl: "https://arxiv.org/abs/2504.12267#page=3",
+      openUrl: "https://arxiv.org/abs/2504.12267#page=12",
       context: { before: "Leading methods context.", after: "Following discussion.", section: "Methods" },
       cues: null,
       table: null,
@@ -211,6 +224,7 @@ test("source inspector resolves PDF, HTML, media, table and unavailable-source l
     selectedClaimId: "claim:E",
   });
   assert.ok(withRemote);
+  assert.equal(withRemote.openUrl, "https://arxiv.org/abs/2504.12267#page=3");
   assert.equal(withRemote.author, "Dr. Ada Lovelace");
   assert.equal(withRemote.context.before, "Leading methods context.");
   assert.equal(withRemote.context.after, "Following discussion.");

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   PlanApproval,
   ResearchPlan,
-  RunEvent,
   RunInput,
   RunLimits,
   RunStatus,
@@ -12,6 +11,7 @@ import type {
   LiveInvestigationBundle,
   LiveInvestigationSummary,
   LiveRunStatus,
+  LiveRunEvent,
 } from "../../shared/live.ts";
 import {
   LiveApiError,
@@ -76,7 +76,7 @@ export default function useLiveInvestigation(options: {
   const [approval, setApproval] = useState<PlanApproval | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   const [runStatus, setRunStatus] = useState<LiveRunStatus | null>(null);
-  const [events, setEvents] = useState<RunEvent[]>([]);
+  const [events, setEvents] = useState<LiveRunEvent[]>([]);
   const [bundle, setBundle] = useState<LiveInvestigationBundle | null>(null);
   const [busy, setBusy] = useState(false);
   const [streaming, setStreaming] = useState(false);
@@ -94,6 +94,9 @@ export default function useLiveInvestigation(options: {
 
   const streamAbortRef = useRef<AbortController | null>(null);
   const anchorRequestRef = useRef(0);
+  const activeRunRef = useRef<string | null>(null);
+  const viewRequestRef = useRef(0);
+  const historyRequestRef = useRef(0);
 
   const stopStream = useCallback(() => {
     streamAbortRef.current?.abort();
@@ -102,8 +105,10 @@ export default function useLiveInvestigation(options: {
   }, []);
 
   const refreshInvestigation = useCallback(async (targetRunId: string) => {
+    if (activeRunRef.current !== targetRunId) return null;
     try {
       const res = await getResearchInvestigation(targetRunId);
+      if (activeRunRef.current !== targetRunId) return null;
       const inv = res.investigation;
       setBundle(inv);
       setEvents((prev) => mergeRunEvents(prev, inv.events));
@@ -134,12 +139,14 @@ export default function useLiveInvestigation(options: {
         afterSequence,
         signal: controller.signal,
         onEvent: (event) => {
+          if (activeRunRef.current !== targetRunId || streamAbortRef.current !== controller) return;
           setEvents((prev) => mergeRunEvents(prev, [event]));
           setRunStatus((prev) =>
             prev === null || isRunningStatus(prev) ? "running" : prev,
           );
         },
         onDone: (payload) => {
+          if (activeRunRef.current !== targetRunId || streamAbortRef.current !== controller) return;
           setStreaming(false);
           const endedStatus = payload.status;
           setRunStatus((prev) => {
@@ -161,6 +168,7 @@ export default function useLiveInvestigation(options: {
           void refreshInvestigation(targetRunId);
         },
         onError: (err) => {
+          if (activeRunRef.current !== targetRunId || streamAbortRef.current !== controller) return;
           setStreaming(false);
           setStreamError(
             `${err.message} You can reconnect to continue observing this investigation.`,
@@ -179,10 +187,12 @@ export default function useLiveInvestigation(options: {
   }, []);
 
   const loadHistory = useCallback(async () => {
+    const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
     setHistoryError(null);
     try {
       const res = await listResearchRuns();
+      if (historyRequestRef.current !== requestId) return;
       setLiveBackend(res.executionMode === "live");
       if (res.executionMode !== "live") {
         setHistory([]);
@@ -190,9 +200,9 @@ export default function useLiveInvestigation(options: {
       }
       setHistory(res.runs);
     } catch (err) {
-      setHistoryError(errorMessage(err));
+      if (historyRequestRef.current === requestId) setHistoryError(errorMessage(err));
     } finally {
-      setHistoryLoading(false);
+      if (historyRequestRef.current === requestId) setHistoryLoading(false);
     }
   }, []);
 
@@ -201,6 +211,8 @@ export default function useLiveInvestigation(options: {
   }, [loadHistory, options.active]);
 
   const clearRunView = useCallback(() => {
+    viewRequestRef.current += 1;
+    activeRunRef.current = null;
     stopStream();
     setRunId(null);
     setRunStatus(null);
@@ -234,6 +246,7 @@ export default function useLiveInvestigation(options: {
       return;
     }
     setBusy(true);
+    let requestId = ++viewRequestRef.current;
     setError(null);
     setNotice(null);
     try {
@@ -241,11 +254,13 @@ export default function useLiveInvestigation(options: {
         ...(q ? { question: q } : {}),
         ...(u ? { url: u } : {}),
       });
+      if (viewRequestRef.current !== requestId) return;
       setLiveBackend(res.executionMode === "live");
       if (res.executionMode !== "live") {
         throw new Error("This server cannot confirm live execution. Start the current Sift backend to continue.");
       }
       clearRunView();
+      requestId = ++viewRequestRef.current;
       setInput(res.input);
       setPlan(res.plan);
       setLimits(res.limits);
@@ -256,9 +271,9 @@ export default function useLiveInvestigation(options: {
         "Plan proposed. Review the scope and budget, edit if needed, and approve before research starts.",
       );
     } catch (err) {
-      setError(errorMessage(err));
+      if (viewRequestRef.current === requestId) setError(errorMessage(err));
     } finally {
-      setBusy(false);
+      if (viewRequestRef.current === requestId) setBusy(false);
     }
   }, [question, url, clearRunView]);
 
@@ -326,6 +341,8 @@ export default function useLiveInvestigation(options: {
 
   const startWithApproval = useCallback(
     async (activePlan: ResearchPlan, activeInput: RunInput, activeApproval: PlanApproval) => {
+      const requestId = ++viewRequestRef.current;
+      activeRunRef.current = null;
       setBusy(true);
       setError(null);
       setStreamError(null);
@@ -346,15 +363,19 @@ export default function useLiveInvestigation(options: {
           approval: activeApproval,
           mode: "agent",
         });
+        if (viewRequestRef.current !== requestId) return;
+        activeRunRef.current = res.runId;
         setRunId(res.runId);
         setLimits(res.limits);
         setRunStatus("running");
         attachStream(res.runId, 0);
       } catch (err) {
-        setRunStatus(null);
-        setError(errorMessage(err));
+        if (viewRequestRef.current === requestId) {
+          setRunStatus(null);
+          setError(errorMessage(err));
+        }
       } finally {
-        setBusy(false);
+        if (viewRequestRef.current === requestId) setBusy(false);
       }
     },
     [attachStream, stopStream],
@@ -391,16 +412,18 @@ export default function useLiveInvestigation(options: {
 
   const cancel = useCallback(async () => {
     if (!runId) return;
+    const targetRunId = runId;
     setError(null);
     try {
-      const res = await cancelResearchRun(runId);
+      const res = await cancelResearchRun(targetRunId);
+      if (activeRunRef.current !== targetRunId) return;
       setNotice(
         res.canceled
           ? "Cancellation requested. Waiting for the backend to stop and retain partial findings."
           : `Run is already ${res.status}.`,
       );
     } catch (err) {
-      setError(errorMessage(err));
+      if (activeRunRef.current === targetRunId) setError(errorMessage(err));
     }
   }, [runId]);
 
@@ -415,6 +438,9 @@ export default function useLiveInvestigation(options: {
 
   const openInvestigation = useCallback(
     async (targetRunId: string) => {
+      const requestId = ++viewRequestRef.current;
+      const previousRunId = activeRunRef.current;
+      activeRunRef.current = null;
       setBusy(true);
       setError(null);
       setStreamError(null);
@@ -425,7 +451,9 @@ export default function useLiveInvestigation(options: {
       setSelectedSentenceIndex(null);
       try {
         const res = await getResearchInvestigation(targetRunId);
+        if (viewRequestRef.current !== requestId) return;
         const inv = res.investigation;
+        activeRunRef.current = inv.runId;
         setBundle(inv);
         setRunId(inv.runId);
         setRunStatus(inv.status);
@@ -450,9 +478,12 @@ export default function useLiveInvestigation(options: {
             : "Opened saved investigation snapshot.",
         );
       } catch (err) {
-        setError(errorMessage(err));
+        if (viewRequestRef.current === requestId) {
+          activeRunRef.current = previousRunId;
+          setError(errorMessage(err));
+        }
       } finally {
-        setBusy(false);
+        if (viewRequestRef.current === requestId) setBusy(false);
       }
     },
     [attachStream, stopStream],
@@ -476,13 +507,13 @@ export default function useLiveInvestigation(options: {
       }));
       try {
         const res = await getAnchorInspection(targetRunId, anchorId);
-        if (anchorRequestRef.current !== requestId) return;
+        if (anchorRequestRef.current !== requestId || activeRunRef.current !== targetRunId) return;
         setAnchorStates((prev) => ({
           ...prev,
           [key]: { status: "loaded", remote: res.inspection, error: null },
         }));
       } catch (err) {
-        if (anchorRequestRef.current !== requestId) return;
+        if (anchorRequestRef.current !== requestId || activeRunRef.current !== targetRunId) return;
         const isMissing =
           err instanceof LiveApiError && (err.status === 404 || err.status === 409);
         setAnchorStates((prev) => ({

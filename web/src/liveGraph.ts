@@ -1017,7 +1017,7 @@ export function resolveAnchorInspectorView(
 
   const locator = anchor.locator;
   const openUrl =
-    remote?.openUrl ?? buildAnchorOpenUrlWeb(source, locator);
+    buildAnchorOpenUrlWeb(source, locator) ?? remote?.openUrl ?? null;
 
   const relatedRoutesAll = snapshot.routes.filter(
     (r) =>

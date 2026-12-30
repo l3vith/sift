@@ -6,7 +6,8 @@ use tauri::Manager;
 
 use bridge::{
     ActiveStreams, BridgeError, BridgeResponse, StreamEvent, StreamHandle, forward_json_request,
-    forward_streaming_request, is_allowed_webview_origin, is_valid_request_id,
+    forward_live_events_stream, forward_live_json_request, forward_streaming_request,
+    is_allowed_live_route, is_allowed_webview_origin, is_live_events_route, is_valid_request_id,
     resolve_backend_port, validate_request_body,
 };
 
@@ -84,6 +85,58 @@ async fn pilot_request(webview: tauri::Webview, body: String) -> Result<BridgeRe
         Ok(resp) => Ok(resp),
         Err(err) => Ok(error_to_response(err)),
     }
+}
+
+#[tauri::command]
+async fn live_request(webview: tauri::Webview, method: String, path: String, body: String) -> Result<BridgeResponse, String> {
+    ensure_allowed_caller(&webview)?;
+    if !is_allowed_live_route(&method, &path) || is_live_events_route(&method, &path) {
+        return Err("Desktop route is not allowlisted.".to_string());
+    }
+    if validate_request_body(&body).is_err() { return Ok(error_to_response(BridgeError::payload_too_large())); }
+    let port = match resolve_backend_port() {
+        Ok(port) => port,
+        Err(message) => return Ok(error_to_response(BridgeError::bad_gateway(&message))),
+    };
+    let result = tauri::async_runtime::spawn_blocking(move || forward_live_json_request(port, &method, &path, &body))
+        .await.map_err(|_| "Desktop bridge worker failed.".to_string())?;
+    match result { Ok(response) => Ok(response), Err(err) => Ok(error_to_response(err)) }
+}
+
+#[tauri::command]
+fn live_events_stream(
+    webview: tauri::Webview,
+    state: tauri::State<'_, Arc<ActiveStreams>>,
+    request_id: String,
+    path: String,
+    on_event: tauri::ipc::Channel<StreamEvent>,
+) -> Result<(), String> {
+    ensure_allowed_caller(&webview)?;
+    if !is_valid_request_id(&request_id) { return Err("Invalid stream request ID.".to_string()); }
+    if !is_live_events_route("GET", &path) {
+        return Err("Desktop stream route is not allowlisted.".to_string());
+    }
+    let port = match resolve_backend_port() {
+        Ok(port) => port,
+        Err(message) => {
+            let _ = on_event.send(StreamEvent::Error { status: 502, message, after_headers: false });
+            return Ok(());
+        }
+    };
+    let streams = Arc::clone(state.inner());
+    let handle = StreamHandle::new();
+    if let Err(err) = streams.register(request_id.clone(), Arc::clone(&handle)) {
+        let _ = on_event.send(StreamEvent::Error { status: err.status, message: err.message, after_headers: false });
+        return Ok(());
+    }
+    let handle_for_send = Arc::clone(&handle);
+    std::thread::spawn(move || {
+        let _guard = StreamRegistryGuard { streams, request_id };
+        forward_live_events_stream(port, &path, &handle, |event| {
+            if on_event.send(event).is_err() { handle_for_send.cancel(); }
+        });
+    });
+    Ok(())
 }
 
 #[tauri::command]
@@ -166,6 +219,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             pilot_request,
+            live_request,
+            live_events_stream,
             pilot_openui_stream,
             pilot_cancel
         ])

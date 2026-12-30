@@ -662,7 +662,7 @@ export function parseCrossrefWorks(
     if (!title) continue;
 
     const doi = normalizeDoi(typeof item.DOI === "string" ? item.DOI : null);
-    let pdfUrl: string | null = null;
+    const pdfUrls: string[] = [];
     if (Array.isArray(item.link)) {
       for (const l of item.link) {
         if (!l || typeof l !== "object") continue;
@@ -671,18 +671,19 @@ export function parseCrossrefWorks(
           typeof linkObj["content-type"] === "string" &&
           linkObj["content-type"].toLowerCase().includes("pdf")
         ) {
-          pdfUrl = safeUrl(linkObj.URL);
-          if (pdfUrl) break;
+          const pdfUrl = safeUrl(linkObj.URL);
+          if (pdfUrl) pdfUrls.push(pdfUrl);
         }
       }
     }
     const htmlUrl =
       safeUrl(item.URL) ?? (doi ? canonicalizeHttpUrl(`https://doi.org/${doi}`) : null);
-    const url = pdfUrl ?? htmlUrl;
+    const picked = pickPreferredUrls([...pdfUrls, htmlUrl]);
+    const url = picked.url;
     if (!url) continue;
 
     const arxivId =
-      extractArxivIdFromUrl(pdfUrl) ?? extractArxivIdFromUrl(htmlUrl);
+      extractArxivIdFromUrl(picked.pdfUrl) ?? extractArxivIdFromUrl(htmlUrl);
     const authors: string[] = [];
     if (Array.isArray(item.author)) {
       for (const auth of item.author.slice(0, 8)) {
@@ -717,8 +718,9 @@ export function parseCrossrefWorks(
       doi,
       arxivId,
       url,
-      pdfUrl,
-      htmlUrl,
+      pdfUrl: picked.pdfUrl,
+      htmlUrl: picked.htmlUrl,
+      ...(picked.alternativeUrls.length > 0 ? { alternativeUrls: picked.alternativeUrls } : {}),
       abstractSnippet: safeString(abstractRaw, 600),
       citedByCount:
         typeof item["is-referenced-by-count"] === "number"
@@ -994,7 +996,7 @@ export async function searchAcademicSources(
   const allCandidates: SearchCandidate[] = [];
   const outcomes: SearchProviderOutcome[] = [];
 
-  for (const provider of providers) {
+  await Promise.all(providers.map(async (provider) => {
     if (options.signal?.aborted) {
       outcomes.push({
         provider,
@@ -1005,7 +1007,7 @@ export async function searchAcademicSources(
         errorCode: "ABORTED",
         errorMessage: "Search canceled before querying provider.",
       });
-      continue;
+      return;
     }
 
     const pStart = Date.now();
@@ -1037,17 +1039,25 @@ export async function searchAcademicSources(
           .trim();
         const isPureArxivQuery = Boolean(explicitArxivId && strippedQuery.length < 6);
         const found: SearchCandidate[] = [];
+        let providerFailure: { code: SearchFailureCode; message: string } | undefined;
 
         if (explicitArxivId) {
           const idUrl = `https://export.arxiv.org/api/query?id_list=${encodeURIComponent(explicitArxivId)}`;
-          const idRes = await runFetch(idUrl, {
-            maxBytes,
-            timeoutMs,
-            signal: options.signal,
-            allowedMimes: XML_MIMES,
-          });
-          const idText = new TextDecoder("utf-8", { fatal: false }).decode(idRes.bytes);
-          found.push(...parseArxivAtom(idText, query, purpose));
+          try {
+            const idRes = await runFetch(idUrl, {
+              maxBytes,
+              timeoutMs,
+              signal: options.signal,
+              allowedMimes: XML_MIMES,
+            });
+            const idText = new TextDecoder("utf-8", { fatal: false }).decode(idRes.bytes);
+            found.push(...parseArxivAtom(idText, query, purpose));
+          } catch (err) {
+            providerFailure = err instanceof SyntaxError
+              ? { code: "PARSE_ERROR", message: "Provider returned malformed JSON/XML." }
+              : mapFetchFailure(err);
+            if (isPureArxivQuery) throw err;
+          }
         }
 
         if (!isPureArxivQuery && found.length < maxPerProvider) {
@@ -1074,6 +1084,7 @@ export async function searchAcademicSources(
           query,
           resultCount: found.length,
           elapsedMs: Date.now() - pStart,
+          ...(providerFailure ? { errorCode: providerFailure.code, errorMessage: providerFailure.message } : {}),
         });
       } else {
         const apiUrl = `https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=${maxPerProvider}`;
@@ -1118,7 +1129,10 @@ export async function searchAcademicSources(
         });
       }
     }
-  }
+  }));
+
+  outcomes.sort((a, b) => providers.indexOf(a.provider) - providers.indexOf(b.provider));
+  allCandidates.sort((a, b) => providers.indexOf(a.provider) - providers.indexOf(b.provider));
 
   const deduped = deduplicateCandidates(allCandidates);
   // Rank by query relevance (explicit ID, exact/quoted title, term overlap) first,
@@ -1139,7 +1153,7 @@ export async function searchAcademicSources(
     return bCite - aCite;
   });
 
-  const anyFailed = outcomes.some((o) => o.status === "failed");
+  const anyFailed = outcomes.some((o) => o.status === "failed" || o.errorCode !== undefined);
   return {
     query,
     normalizedQuery,

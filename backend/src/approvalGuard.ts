@@ -629,6 +629,58 @@ export class HttpApprovalRegistry {
     return structuredClone(binding);
   }
 
+  getProposal(planId: string): { plan: ResearchPlan; binding: PlanExecutionBinding } | null {
+    this.pruneExpired();
+    const proposal = this.proposals.get(planId);
+    return proposal
+      ? { plan: structuredClone(proposal.plan), binding: structuredClone(proposal.binding) }
+      : null;
+  }
+
+  reviseProposal(params: {
+    planId: string;
+    planRevision: number;
+    workflowDigest: string;
+    plan: ResearchPlan;
+    binding: PlanExecutionBinding;
+  }): { plan: ResearchPlan; binding: PlanExecutionBinding; invalidatedApprovals: number } {
+    this.pruneExpired();
+    const current = this.proposals.get(params.planId);
+    if (
+      !current || current.plan.revision !== params.planRevision ||
+      current.plan.workflowDigest !== params.workflowDigest
+    ) {
+      throw new PlanApprovalError("APPROVAL_STALE", "Plan revision is stale; reload it before editing.");
+    }
+    if (
+      params.plan.id !== params.planId || params.plan.revision !== params.planRevision + 1 ||
+      params.plan.workflowDigest !== computeWorkflowDigest(params.plan as DigestiblePlanContent)
+    ) {
+      throw new PlanApprovalError("PLAN_DIGEST_MISMATCH", "Revised plan identity, revision, or digest is invalid.");
+    }
+    const verifiedBinding = extractPlanExecutionBinding(params.plan);
+    assertBoundInputsMatch(current.binding.input, verifiedBinding.input, "Revised plan input");
+    if (JSON.stringify(verifiedBinding.maxLimits) !== JSON.stringify(params.binding.maxLimits)) {
+      throw new PlanApprovalError("LIMIT_INVALID", "Revised plan limits do not match its workflow input.");
+    }
+    const matchingApprovals = [...this.approvals.values()].filter((rec) => rec.planId === params.planId);
+    if (matchingApprovals.some((rec) => rec.inFlight)) {
+      throw new PlanApprovalError("APPROVAL_IN_FLIGHT", "Cannot revise a plan while an approved run is executing.");
+    }
+    this.proposals.set(params.planId, {
+      plan: structuredClone(params.plan),
+      binding: structuredClone(verifiedBinding),
+      createdAtMs: current.createdAtMs,
+      expiresAtMs: current.expiresAtMs,
+    });
+    for (const rec of matchingApprovals) this.approvals.delete(rec.approval.id);
+    return {
+      plan: structuredClone(params.plan),
+      binding: structuredClone(verifiedBinding),
+      invalidatedApprovals: matchingApprovals.length,
+    };
+  }
+
   approveProposal(params: {
     planId: string;
     planRevision: number;

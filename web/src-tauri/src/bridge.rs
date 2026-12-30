@@ -17,7 +17,42 @@ pub const MAX_STREAM_RESPONSE_BYTES: usize = 256 * 1024;
 pub const MAX_ACTIVE_STREAMS: usize = 8;
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(70);
+pub const LIVE_STREAM_TIMEOUT: Duration = Duration::from_secs(300);
 const STREAM_READ_BUF_SIZE: usize = 8192;
+
+/// Accepts only the live research API routes used by the desktop client.
+pub fn is_allowed_live_route(method: &str, path: &str) -> bool {
+    let (pathname, query) = path.split_once('?').unwrap_or((path, ""));
+    let segments: Vec<&str> = pathname.split('/').collect();
+    let id_ok = |value: &str| {
+        !value.is_empty()
+            && value.len() <= 128
+            && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_' || b == b':')
+    };
+    match (method, segments.as_slice()) {
+        ("POST", ["", "runs", "propose" | "approve" | "execute"]) => query.is_empty(),
+        ("GET", ["", "runs"]) => query.is_empty(),
+        ("PATCH", ["", "runs", id, "plan"]) => query.is_empty() && id_ok(id),
+        ("POST", ["", "runs", id, "cancel"]) => query.is_empty() && id_ok(id),
+        ("GET", ["", "runs", id]) => query.is_empty() && id_ok(id),
+        ("GET", ["", "runs", id, "trace"]) => query.is_empty() && id_ok(id),
+        ("GET", ["", "runs", id, "anchors", anchor]) => query.is_empty() && id_ok(id) && id_ok(anchor),
+        ("GET", ["", "runs", id, "events"]) => {
+            id_ok(id)
+                && (query.is_empty()
+                    || query.strip_prefix("after=").is_some_and(|value| {
+                        !value.is_empty() && value.len() <= 16 && value.bytes().all(|b| b.is_ascii_digit())
+                    }))
+        }
+        _ => false,
+    }
+}
+
+pub fn is_live_events_route(method: &str, path: &str) -> bool {
+    method == "GET"
+        && is_allowed_live_route(method, path)
+        && path.split('?').next().is_some_and(|pathname| pathname.ends_with("/events"))
+}
 
 /// Strict allowlist of backend routes reachable from the packaged Tauri desktop shell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -633,6 +668,63 @@ fn format_http_request(endpoint: PilotEndpoint, port: u16, body: &str) -> String
     )
 }
 
+fn format_live_http_request(method: &str, path: &str, port: u16, body: &str, accept: &str) -> String {
+    format!(
+        "{method} {path} HTTP/1.1\r\n\
+         Host: 127.0.0.1:{port}\r\n\
+         Origin: {BACKEND_ORIGIN_HEADER}\r\n\
+         Content-Type: application/json\r\n\
+         Accept: {accept}\r\n\
+         Content-Length: {}\r\n\
+         Connection: close\r\n\
+         \r\n",
+        body.len()
+    )
+}
+
+fn open_live_request(
+    method: &str,
+    path: &str,
+    port: u16,
+    body: &str,
+    accept: &str,
+    handle: Option<&StreamHandle>,
+) -> Result<BufReader<TcpStream>, BridgeError> {
+    if !is_allowed_live_route(method, path) {
+        return Err(BridgeError { status: 403, message: "Desktop route is not allowlisted.".to_string() });
+    }
+    if body.len() > MAX_REQUEST_BODY_BYTES { return Err(BridgeError::payload_too_large()); }
+    if let Some(h) = handle && h.is_cancelled() {
+        return Err(BridgeError { status: 499, message: "Request cancelled.".to_string() });
+    }
+    let mut stream = TcpStream::connect_timeout(&backend_socket_addr(port), CONNECT_TIMEOUT)
+        .map_err(|err| map_io_error(err, Some(port)))?;
+    stream.set_read_timeout(Some(if handle.is_some() { LIVE_STREAM_TIMEOUT } else { REQUEST_TIMEOUT }))
+        .map_err(|err| map_io_error(err, Some(port)))?;
+    stream.set_write_timeout(Some(CONNECT_TIMEOUT)).map_err(|err| map_io_error(err, Some(port)))?;
+    if let Some(h) = handle && !h.attach(&stream) {
+        return Err(BridgeError { status: 499, message: "Request cancelled.".to_string() });
+    }
+    let header = format_live_http_request(method, path, port, body, accept);
+    stream.write_all(header.as_bytes()).and_then(|_| stream.write_all(body.as_bytes())).and_then(|_| stream.flush())
+        .map_err(|err| map_io_error(err, Some(port)))?;
+    Ok(BufReader::with_capacity(STREAM_READ_BUF_SIZE, stream))
+}
+
+pub fn forward_live_json_request(port: u16, method: &str, path: &str, body: &str) -> Result<BridgeResponse, BridgeError> {
+    if !is_allowed_live_route(method, path) || is_live_events_route(method, path) {
+        return Err(BridgeError { status: 403, message: "Desktop route is not allowlisted.".to_string() });
+    }
+    let mut reader = open_live_request(method, path, port, body, "application/json", None)?;
+    let head = read_response_head(&mut reader)?;
+    let mut raw = Vec::new();
+    let on_bytes = |chunk: &[u8]| { raw.extend_from_slice(chunk); Ok(()) };
+    if head.chunked { read_chunked_body(&mut reader, MAX_JSON_RESPONSE_BYTES, on_bytes)?; }
+    else { read_sized_or_eof_body(&mut reader, head.content_length, MAX_JSON_RESPONSE_BYTES, on_bytes)?; }
+    let body = String::from_utf8(raw).map_err(|_| BridgeError::bad_gateway("Non-UTF-8 response from local Sift backend."))?;
+    Ok(BridgeResponse { status: head.status, content_type: head.content_type, cache_control: head.cache_control, x_content_type_options: head.x_content_type_options, body })
+}
+
 fn open_loopback_request(
     endpoint: PilotEndpoint,
     port: u16,
@@ -796,6 +888,53 @@ pub fn forward_streaming_request<F: FnMut(StreamEvent)>(
     }
 }
 
+/// Replays the live investigation SSE route through the same bounded, cancellable channel.
+pub fn forward_live_events_stream<F: FnMut(StreamEvent)>(
+    port: u16,
+    path: &str,
+    handle: &StreamHandle,
+    mut emit: F,
+) {
+    let mut reader = match open_live_request("GET", path, port, "", "text/event-stream", Some(handle)) {
+        Ok(reader) => reader,
+        Err(err) => {
+            if !handle.is_cancelled() { emit(StreamEvent::Error { status: err.status, message: err.message, after_headers: false }); }
+            handle.clear_socket();
+            return;
+        }
+    };
+    let head = match read_response_head(&mut reader) {
+        Ok(head) => head,
+        Err(err) => {
+            if !handle.is_cancelled() { emit(StreamEvent::Error { status: err.status, message: err.message, after_headers: false }); }
+            handle.clear_socket();
+            return;
+        }
+    };
+    emit(StreamEvent::Headers { status: head.status, content_type: head.content_type, cache_control: head.cache_control, x_content_type_options: head.x_content_type_options });
+    let mut decoder = Utf8StreamDecoder::default();
+    let on_bytes = |chunk: &[u8]| {
+        if handle.is_cancelled() { return Err(BridgeError { status: 499, message: "Request cancelled.".to_string() }); }
+        let text = decoder.push(chunk);
+        if !text.is_empty() { emit(StreamEvent::Chunk(text)); }
+        Ok(())
+    };
+    let read_result = if head.chunked {
+        read_chunked_body(&mut reader, MAX_STREAM_RESPONSE_BYTES, on_bytes)
+    } else {
+        read_sized_or_eof_body(&mut reader, head.content_length, MAX_STREAM_RESPONSE_BYTES, on_bytes)
+    };
+    handle.clear_socket();
+    match read_result {
+        Ok(()) => {
+            let tail = decoder.finish();
+            if !tail.is_empty() && !handle.is_cancelled() { emit(StreamEvent::Chunk(tail)); }
+            if !handle.is_cancelled() { emit(StreamEvent::End); }
+        }
+        Err(err) => if !handle.is_cancelled() { emit(StreamEvent::Error { status: err.status, message: err.message, after_headers: true }); },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -879,6 +1018,35 @@ mod tests {
     }
 
     #[test]
+    fn allowlists_only_live_routes_and_bounded_event_replay_query() {
+        for (method, path) in [
+            ("POST", "/runs/propose"),
+            ("PATCH", "/runs/plan-1/plan"),
+            ("POST", "/runs/approve"),
+            ("POST", "/runs/execute"),
+            ("GET", "/runs"),
+            ("GET", "/runs/run:agent-1"),
+            ("POST", "/runs/run:agent-1/cancel"),
+            ("GET", "/runs/run:agent-1/anchors/anc:1"),
+            ("GET", "/runs/run:agent-1/events?after=12"),
+            ("GET", "/runs/run:agent-1/trace"),
+        ] {
+            assert!(is_allowed_live_route(method, path), "allowed {method} {path}");
+        }
+        for (method, path) in [
+            ("PUT", "/runs/execute"),
+            ("POST", "/runs/run:agent-1/events"),
+            ("GET", "/runs/run:agent-1/events?after=-1"),
+            ("GET", "/runs/run:agent-1/events?after=1&url=https://evil"),
+            ("GET", "/runs/../etc/passwd"),
+            ("GET", "/runs/run%2Fother"),
+            ("GET", "http://evil.example/runs"),
+        ] {
+            assert!(!is_allowed_live_route(method, path), "denied {method} {path}");
+        }
+    }
+
+    #[test]
     fn decodes_split_multibyte_utf8_across_chunks() {
         let mut decoder = Utf8StreamDecoder::default();
         let sample = "K2-18 b → … 🧪 done";
@@ -917,6 +1085,50 @@ mod tests {
         assert_eq!(result.status, 200);
         assert!(result.content_type.starts_with("application/json"));
         assert!(result.body.contains("TOOL_CALL_START"));
+    }
+
+    #[test]
+    fn forwards_live_patch_and_replays_event_stream_from_allowlisted_path() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let req = read_http_request(&mut stream);
+            assert!(req.starts_with("PATCH /runs/plan-1/plan HTTP/1.1\r\n"));
+            assert!(req.contains("Origin: http://127.0.0.1:1420\r\n"));
+            stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}").unwrap();
+        });
+        let response = forward_live_json_request(port, "PATCH", "/runs/plan-1/plan", "{}").unwrap();
+        assert_eq!(response.status, 200);
+        assert_eq!(response.body, "{}");
+        server.join().unwrap();
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let sse = b"id: 2\nevent: research\ndata: {\"sequence\":2}\n\nevent: done\ndata: {\"lastSequence\":2}\n\n";
+        let sse = sse.to_vec();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let req = read_http_request(&mut stream);
+            assert!(req.starts_with("GET /runs/run:agent-1/events?after=1 HTTP/1.1\r\n"));
+            assert!(req.contains("Accept: text/event-stream\r\n"));
+            write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n{:x}\r\n", sse.len()).unwrap();
+            stream.write_all(&sse).unwrap();
+            stream.write_all(b"\r\n0\r\n\r\n").unwrap();
+        });
+        let handle = StreamHandle::new();
+        let mut output = String::new();
+        let mut ended = false;
+        forward_live_events_stream(port, "/runs/run:agent-1/events?after=1", &handle, |event| match event {
+            StreamEvent::Chunk(text) => output.push_str(&text),
+            StreamEvent::End => ended = true,
+            StreamEvent::Error { message, .. } => panic!("unexpected stream error: {message}"),
+            StreamEvent::Headers { status, .. } => assert_eq!(status, 200),
+        });
+        assert!(output.contains("id: 2"));
+        assert!(output.contains("lastSequence"));
+        assert!(ended);
+        server.join().unwrap();
     }
 
     #[test]

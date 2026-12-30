@@ -19,6 +19,7 @@ import { VALID_SYNTHETIC_SNAPSHOT } from "../../shared/fixtures/index.ts";
 
 let viteServer;
 let LiveResearchMod;
+let LiveEvidenceMod;
 let LiveCompareMod;
 
 test.before(async () => {
@@ -27,6 +28,7 @@ test.before(async () => {
     server: { middlewareMode: true, hmr: false },
   });
   LiveResearchMod = await viteServer.ssrLoadModule("/src/LiveResearch.tsx");
+  LiveEvidenceMod = await viteServer.ssrLoadModule("/src/LiveEvidence.tsx");
   LiveCompareMod = await viteServer.ssrLoadModule("/src/LiveCompare.tsx");
 });
 
@@ -45,6 +47,56 @@ test("uncited partial answers do not offer a verified passage", () => {
   assert.match(html, /No verified citations are available/);
   assert.match(html, /disabled="" class="liveAnswerSentence"/);
   assert.match(html, /Live backend unconfirmed/);
+});
+
+test("saved investigations keep plan controls read-only and expose a focus target for citations", () => {
+  const live = makeFakeLive({
+    runId: "run:saved",
+    runStatus: "partial",
+    input: { kind: "claim", text: "Saved question", sourceUrl: null },
+    plan: {
+      id: "plan:saved", revision: 1, workflowDigest: "sha256:saved", scope: "Saved scope",
+      clauses: ["Saved claim"], unresolvedTerms: [], settings: { setup: true, otherInstruments: false, earlyFilter: false },
+      workflow: { nodes: [] },
+    },
+    bundle: {
+      live: false,
+      answer: "A cited result.",
+      answerClauses: [{
+        text: "A cited result.", claimId: null, anchorIds: ["anchor:1"], routeIds: [],
+        role: "finding", literalFallback: false,
+      }],
+      rejectedAnswerClauses: [], gaps: [],
+    },
+  });
+  const html = renderToStaticMarkup(React.createElement(LiveResearchMod.default, { live }));
+  assert.match(html, /This saved plan is read-only/);
+  assert.match(html, /id="live-answer-sentence-0"/);
+  assert.match(html, /disabled=""[^>]*>.*?Edit plan/s);
+  assert.doesNotMatch(html, /Retry \(new approval\)/);
+  assert.doesNotMatch(html, /Approve plan/);
+});
+
+test("evidence canvas root can receive focus when citation navigation opens it", () => {
+  const live = makeFakeLive({
+    runId: "run:focus",
+    selectedSentenceIndex: 0,
+    selectedClaimId: "claim:E",
+    selectedAnchorId: "anc:s1-pdf-miri",
+    selectedAnchorState: { status: "idle", remote: null, error: null },
+    bundle: {
+      live: true,
+      snapshot: VALID_SYNTHETIC_SNAPSHOT,
+      snapshotValid: true,
+      answer: "A cited result.",
+      answerClauses: [],
+      rejectedAnswerClauses: [],
+      gaps: [],
+      independentOrigins: [],
+    },
+  });
+  const html = renderToStaticMarkup(React.createElement(LiveEvidenceMod.default, { live }));
+  assert.match(html, /class="liveEvidence"[^>]*tabindex="-1"|tabindex="-1"[^>]*class="liveEvidence"/);
 });
 
 test("startup keeps the original sample workspace and offers live research in the header", async () => {

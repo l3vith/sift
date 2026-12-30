@@ -8,6 +8,8 @@
     "opener:default",
     "allow-pilot-request",
     "allow-pilot-openui-stream",
-    "allow-pilot-cancel"
+    "allow-pilot-cancel",
+    "allow-live-request",
+    "allow-live-events-stream"
   ]
 }

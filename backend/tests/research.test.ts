@@ -13,6 +13,7 @@ import {
   PlanApprovalError,
   proposeResearchPlan,
 } from "../src/research.ts";
+import type { LiveRunEvent } from "../../shared/live.ts";
 import {
   deduplicateCandidates,
   parseArxivAtom,
@@ -362,6 +363,76 @@ test("codex runner retries malformed JSON, fails closed on exhaustion, handles a
   );
 });
 
+test("agent planner receives the generic approved plan and a bounded 40s call budget", async () => {
+  const input = {
+    kind: "claim" as const,
+    text: "Do later observations independently confirm the reported spectral feature?",
+  };
+  const plan = proposeResearchPlan(input);
+  let plannerPrompt = "";
+  let plannerTimeoutMs = 0;
+  const result = await executeResearchRun({
+    plan,
+    approval: approveResearchPlan(plan),
+    input,
+    mode: "agent",
+    limits: { maxModelCalls: 8, deadlineSeconds: 75 },
+    persist: false,
+    codexClient: {
+      model: "mock",
+      async callStructured(req) {
+        plannerPrompt = req.prompt;
+        plannerTimeoutMs = req.timeoutMs ?? 0;
+        return {
+          value: {
+            action: "finish",
+            reason: "No evidence collected in this bounded test.",
+            query: "",
+            purpose: "",
+            candidateId: "",
+            sourceId: "",
+            leadKind: "",
+            leadValue: "",
+            locatorKind: "",
+            pageOrHeading: "",
+            quote: "",
+            startMs: 0,
+            endMs: 0,
+            targetClaim: "",
+            answer: "",
+            citations: [],
+            gaps: [],
+          } as never,
+          meta: {
+            model: "mock",
+            promptVersion: "sift-t04-codex-v1",
+            promptSha256: "sha256:planner",
+            promptChars: req.prompt.length,
+            outputChars: 20,
+            elapsedMs: 1,
+            attempts: 1,
+            retries: 0,
+          },
+        };
+      },
+    },
+    telemetryFactory: (runId) => ({
+      traceId: `trace:${runId}`,
+      span() {},
+      async finish() {
+        return { status: "sent", traceId: `trace:${runId}`, events: [] };
+      },
+    }),
+  });
+
+  assert.match(plannerPrompt, /APPROVED_PLAN:/);
+  assert.ok(plannerPrompt.includes(input.text));
+  assert.ok(plannerPrompt.includes(plan.workflowDigest));
+  assert.equal(plannerTimeoutMs, 40_000);
+  assert.equal(result.run.status, "failed");
+  assert.ok(result.gaps.some((gap) => gap.kind === "missing_evidence"));
+});
+
 test("baseline run verifies valid citations, rejects invented IDs, and marks gate blocked without challenge/telemetry", async () => {
   const dir = await mkdtemp(join(tmpdir(), "sift-t04-base-"));
   try {
@@ -461,6 +532,7 @@ test("agent loop executes search -> open -> follow_reference -> inspect_passage 
     const approval = approveResearchPlan(plan);
 
     let step = 0;
+    const streamedEvents: LiveRunEvent[] = [];
     const codex: CodexClient = {
       model: "mock-codex",
       async callStructured(req) {
@@ -603,6 +675,7 @@ test("agent loop executes search -> open -> follow_reference -> inspect_passage 
       }),
       codexClient: codex,
       telemetryFactory,
+      onEvent: (event) => streamedEvents.push(event as LiveRunEvent),
     });
 
     assert.equal(result.gate.status, "blocked");
@@ -620,6 +693,21 @@ test("agent loop executes search -> open -> follow_reference -> inspect_passage 
     assert.ok(result.actions.some((a) => a.action === "follow_reference" && a.status === "completed"));
     assert.ok(result.actions.some((a) => a.action === "inspect_interval" && a.errorCode === "MISSING_CAPTIONS"));
     assert.ok(result.actions.some((a) => a.action === "seek_challenge" && a.status === "completed"));
+    const finalProgress = result.events.at(-1) as LiveRunEvent;
+    assert.equal(finalProgress.stage, "report");
+    assert.equal(finalProgress.action, "finish");
+    assert.equal(finalProgress.metrics?.verifiedCitations, result.verifiedCitations.length);
+    assert.equal(finalProgress.metrics?.rejectedCitations, result.rejectedCitations.length);
+    assert.equal(finalProgress.metrics?.inspectedDocuments, result.scores.ingestedDocumentCount);
+    assert.equal(finalProgress.metrics?.searchRequests, result.scores.searchRequests);
+    assert.equal(finalProgress.metrics?.modelCalls, result.scores.modelCalls);
+    assert.equal(finalProgress.metrics?.gaps, result.gaps.length);
+    assert.ok(finalProgress.metrics?.elapsedMs && finalProgress.metrics.elapsedMs > 0);
+    assert.deepEqual(streamedEvents.at(-1), finalProgress);
+    assert.ok(result.savedPaths);
+    const persisted = JSON.parse(await readFile(result.savedPaths.runJsonPath, "utf8"));
+    assert.deepEqual(persisted.events.at(-1).metrics, finalProgress.metrics);
+    assert.equal(persisted.events.at(-1).action, "finish");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

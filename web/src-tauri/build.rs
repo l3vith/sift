@@ -5,6 +5,8 @@ fn main() {
                 "pilot_request",
                 "pilot_openui_stream",
                 "pilot_cancel",
+                "live_request",
+                "live_events_stream",
             ]),
         ),
     )

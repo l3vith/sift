@@ -95,7 +95,8 @@ export default function LiveResearch({
   const [logOpen, setLogOpen] = useState(true);
 
   const { plan, limits, approval, input } = live;
-  const approved = approvalMatchesPlan(approval, plan);
+  const historical = Boolean(live.bundle && !live.bundle.live);
+  const approved = !historical && approvalMatchesPlan(approval, plan);
   const running = live.running || isRunningStatus(live.runStatus);
   const hasRun = Boolean(live.runId);
 
@@ -243,6 +244,11 @@ export default function LiveResearch({
           {live.notice && !live.error && (
             <div className="liveNotice" role="status">
               {live.notice}
+            </div>
+          )}
+          {historical && (
+            <div className="liveNotice" role="status">
+              This saved plan is read-only. Propose a fresh plan, then review and approve it before starting another run.
             </div>
           )}
 
@@ -508,15 +514,15 @@ export default function LiveResearch({
                       <button
                         type="button"
                         onClick={beginEdit}
-                        disabled={live.busy || running}
+                        disabled={live.busy || running || historical}
                       >
                         <Pencil />
                         Edit plan
                       </button>
-                      {live.approval && !approved && (
+                      {live.approval && !historical && !approved && (
                         <span className="liveStaleBadge">Approval invalidated</span>
                       )}
-                      {!running && (
+                      {!running && !historical && (
                         <button
                           type="button"
                           className="livePrimary"
@@ -549,7 +555,7 @@ export default function LiveResearch({
                           Cancel research
                         </button>
                       )}
-                      {(live.runStatus === "failed" ||
+                      {live.bundle?.live && (live.runStatus === "failed" ||
                         live.runStatus === "canceled" ||
                         live.runStatus === "partial") &&
                         !running && (
@@ -763,6 +769,7 @@ export default function LiveResearch({
               <div className="liveAnswerSentences">
                 {live.sentences.map((sentence) => (
                   <button
+                    id={`live-answer-sentence-${sentence.index}`}
                     key={sentence.index}
                     type="button"
                     disabled={sentence.anchorIds.length === 0}

@@ -1,8 +1,6 @@
 import type {
   PlanApproval,
   ResearchPlan,
-  RunEvent,
-  RunEventMetrics,
   RunInput,
   RunLimits,
 } from "../../shared/types.ts";
@@ -18,6 +16,8 @@ import type {
   RevisePlanResponse,
   RunStreamDonePayload,
   StartResearchResponse,
+  LiveRunEvent as RunEvent,
+  RunEventMetrics,
 } from "../../shared/live.ts";
 
 export const LIVE_MODE_LABEL = "Live research" as const;

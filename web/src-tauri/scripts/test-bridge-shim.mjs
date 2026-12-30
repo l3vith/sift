@@ -130,7 +130,7 @@ test("only intercepts exact POST /api/pilot and /api/pilot/openui on same origin
     ["/api/pilot/extra", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }],
     ["/api/pilot?foo=1", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }],
     ["/api/pilot/", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }],
-    ["/runs/execute", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }],
+    ["/runs/execute/extra", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }],
     ["https://evil.example/api/pilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }],
   ];
 
@@ -140,6 +140,76 @@ test("only intercepts exact POST /api/pilot and /api/pilot/openui on same origin
   }
   assert.equal(nativeCalls, passthroughCases.length);
   assert.equal(invokeCalls, 0);
+});
+
+test("routes exact live JSON endpoints and replays event streams through the cancellable channel", async () => {
+  const calls = [];
+  let eventChannel = null;
+  const sandbox = loadBridgeSandbox({
+    invokeHandler: async (cmd, args) => {
+      calls.push({ cmd, args });
+      if (cmd === "live_request") {
+        return { status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) };
+      }
+      if (cmd === "live_events_stream") {
+        eventChannel = args.onEvent;
+        queueMicrotask(() => {
+          sandbox.sendChannelMessage(eventChannel, { event: "headers", data: { status: 200, contentType: "text/event-stream" } }, 0);
+          sandbox.sendChannelMessage(eventChannel, { event: "chunk", data: "id: 2\nevent: research\n\ndata" }, 1);
+          sandbox.sendChannelMessage(eventChannel, { event: "end" }, 2);
+          sandbox.endChannel(eventChannel, 3);
+        });
+      }
+    },
+  });
+  const edited = await sandbox.window.fetch("/runs/plan-1/plan", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ planRevision: 1 }),
+  });
+  assert.equal(edited.status, 200);
+  assert.equal(calls[0].cmd, "live_request");
+  assert.equal(calls[0].args.method, "PATCH");
+  assert.equal(calls[0].args.path, "/runs/plan-1/plan");
+  assert.equal(calls[0].args.body, JSON.stringify({ planRevision: 1 }));
+
+  const history = await sandbox.window.fetch("/runs");
+  assert.equal(history.status, 200);
+  assert.equal(calls[1].args.method, "GET");
+  assert.equal(calls[1].args.path, "/runs");
+
+  const events = await sandbox.window.fetch("/runs/run%3Aagent-1/events?after=1");
+  assert.equal(events.status, 200);
+  assert.equal(await events.text(), "id: 2\nevent: research\n\ndata");
+  assert.equal(calls[2].cmd, "live_events_stream");
+  assert.equal(calls[2].args.path, "/runs/run:agent-1/events?after=1");
+});
+
+test("aborting live event replay closes the bridge stream", async () => {
+  const cancelled = [];
+  let activeChannel;
+  let requestId = "";
+  const sandbox = loadBridgeSandbox({
+    invokeHandler: async (cmd, args) => {
+      if (cmd === "live_events_stream") {
+        requestId = args.requestId;
+        activeChannel = args.onEvent;
+        queueMicrotask(() => sandbox.sendChannelMessage(activeChannel, {
+          event: "headers",
+          data: { status: 200, contentType: "text/event-stream" },
+        }, 0));
+      } else if (cmd === "pilot_cancel") {
+        cancelled.push(args.requestId);
+        return true;
+      }
+    },
+  });
+  const controller = new AbortController();
+  const response = await sandbox.window.fetch("/runs/run%3Aagent-1/events?after=2", { signal: controller.signal });
+  const reader = response.body.getReader();
+  controller.abort();
+  await assert.rejects(() => reader.read(), (err) => err.name === "AbortError");
+  assert.deepEqual(cancelled, [requestId]);
 });
 
 test("rejects non-application/json content-type and oversized bodies", async () => {

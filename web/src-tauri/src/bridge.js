@@ -8,6 +8,7 @@
   ];
   var PILOT_PATH = "/api/pilot";
   var OPENUI_PATH = "/api/pilot/openui";
+  var RUNS_PATH = "/runs";
   var MAX_BODY_BYTES = 1024 * 1024;
 
   var loc = window.location;
@@ -141,8 +142,6 @@
       (init && init.method) ||
       (input instanceof Request ? input.method : "GET")
     ).toUpperCase();
-    if (method !== "POST") return null;
-
     var rawUrl =
       typeof input === "string"
         ? input
@@ -160,10 +159,30 @@
       return null;
     }
 
-    if (!isSameAllowedOrigin(parsed) || parsed.search || parsed.hash) return null;
-    if (parsed.pathname === PILOT_PATH || parsed.pathname === OPENUI_PATH) {
-      return parsed.pathname;
+    if (!isSameAllowedOrigin(parsed) || parsed.hash) return null;
+    if (method === "POST" && (parsed.pathname === PILOT_PATH || parsed.pathname === OPENUI_PATH) && !parsed.search) return { path: parsed.pathname, method: method };
+    var livePath;
+    try { livePath = decodeURIComponent(parsed.pathname) + parsed.search; } catch (_err) { return null; }
+    var live = matchLiveRoute(method, livePath);
+    if (live) return live;
+    return null;
+  }
+
+  function matchLiveRoute(method, path) {
+    if (method === "POST" && ["/runs/propose", "/runs/approve", "/runs/execute"].indexOf(path) !== -1) {
+      return { path: path, method: method, live: true };
     }
+    if (method === "GET" && path === RUNS_PATH) return { path: path, method: method, live: true };
+    var runPath = /^\/runs\/[A-Za-z0-9:_-]{1,128}$/;
+    var planPath = /^\/runs\/[A-Za-z0-9:_-]{1,128}\/plan$/;
+    var cancelPath = /^\/runs\/[A-Za-z0-9:_-]{1,128}\/cancel$/;
+    var tracePath = /^\/runs\/[A-Za-z0-9:_-]{1,128}\/trace$/;
+    var anchorPath = /^\/runs\/[A-Za-z0-9:_-]{1,128}\/anchors\/[A-Za-z0-9:_-]{1,128}$/;
+    var eventsPath = /^\/runs\/[A-Za-z0-9:_-]{1,128}\/events(?:\?after=\d{1,16})?$/;
+    if (method === "PATCH" && planPath.test(path)) return { path: path, method: method, live: true };
+    if (method === "POST" && cancelPath.test(path)) return { path: path, method: method, live: true };
+    if (method === "GET" && (runPath.test(path) || tracePath.test(path) || anchorPath.test(path))) return { path: path, method: method, live: true };
+    if (method === "GET" && eventsPath.test(path)) return { path: path, method: method, live: true, stream: true };
     return null;
   }
 
@@ -209,7 +228,14 @@
     });
   }
 
-  function handleOpenUiStream(body, signal) {
+  async function handleLiveJson(method, path, body, signal) {
+    if (signal && signal.aborted) throw createAbortError("Request aborted");
+    var result = await internals.invoke("live_request", { method: method, path: path, body: body });
+    if (signal && signal.aborted) throw createAbortError("Request aborted");
+    return new Response(result.body, { status: result.status, headers: buildHeaders(result) });
+  }
+
+  function handleOpenUiStream(body, signal, livePath) {
     if (signal && signal.aborted) {
       return Promise.reject(createAbortError("Request aborted"));
     }
@@ -315,12 +341,12 @@
         }
       });
 
+      var command = livePath ? "live_events_stream" : "pilot_openui_stream";
+      var args = livePath
+        ? { requestId: requestId, path: livePath, onEvent: onEvent }
+        : { requestId: requestId, body: body, onEvent: onEvent };
       internals
-        .invoke("pilot_openui_stream", {
-          requestId: requestId,
-          body: body,
-          onEvent: onEvent,
-        })
+        .invoke(command, args)
         .catch(function (err) {
           if (closed) return;
           closed = true;
@@ -352,8 +378,11 @@
     }
 
     var contentType = readHeader(input, init, "content-type");
-    if (contentType !== "application/json") {
+    if (!route.live && contentType !== "application/json") {
       return Promise.resolve(jsonErrorResponse(403, "Local chat only"));
+    }
+    if (route.live && route.method !== "GET" && contentType !== "application/json") {
+      return Promise.resolve(jsonErrorResponse(403, "Local research requests require application/json"));
     }
 
     var signal =
@@ -363,10 +392,15 @@
       if (encoder.encode(body).byteLength > MAX_BODY_BYTES) {
         return jsonErrorResponse(413, "Request body too large");
       }
-      if (route === PILOT_PATH) {
+      if (route.path === PILOT_PATH) {
         return handleJsonPilot(body, signal);
       }
-      return handleOpenUiStream(body, signal);
+      if (route.path === OPENUI_PATH) return handleOpenUiStream(body, signal);
+      if (route.live && route.stream) return handleOpenUiStream("", signal, route.path);
+      if (route.live) {
+        return handleLiveJson(route.method, route.path, body, signal);
+      }
+      return nativeFetch(input, init);
     });
   };
 })();

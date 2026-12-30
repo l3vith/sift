@@ -699,6 +699,23 @@ export default function LiveEvidence({
   const lastRunRef = useRef<string | null>(null);
   const fittedRunRef = useRef<string | null>(null);
 
+  useEffect(() => {
+    if (live.selectedSentenceIndex === null) return;
+    const frame = requestAnimationFrame(() => rootRef.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [live.selectedSentenceIndex]);
+
+  const handleBackToChat = useCallback(() => {
+    const sentenceId = live.selectedSentenceIndex === null
+      ? null
+      : `live-answer-sentence-${live.selectedSentenceIndex}`;
+    onBackToChat?.();
+    if (!sentenceId) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.getElementById(sentenceId)?.focus({ preventScroll: true });
+    }));
+  }, [live.selectedSentenceIndex, onBackToChat]);
+
   const snapshot = live.bundle?.snapshot ?? null;
   const model = useMemo(
     () =>
@@ -1215,7 +1232,7 @@ export default function LiveEvidence({
           </p>
         )}
         {onBackToChat && (
-          <button type="button" onClick={onBackToChat}>
+          <button type="button" onClick={handleBackToChat}>
             Back to chat
           </button>
         )}
@@ -1241,6 +1258,7 @@ export default function LiveEvidence({
   return (
     <div
       ref={rootRef}
+      tabIndex={-1}
       className="liveEvidence"
       data-layout={layoutMode}
       onKeyDown={handleKeyDown}
@@ -1302,7 +1320,7 @@ export default function LiveEvidence({
             Export
           </button>
           {onBackToChat && (
-            <button type="button" onClick={onBackToChat}>
+            <button type="button" onClick={handleBackToChat}>
               Back to chat
             </button>
           )}
